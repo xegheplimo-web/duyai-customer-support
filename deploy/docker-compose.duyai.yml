@@ -1,0 +1,43 @@
+# DuyAI – chạy CẠNH Chatwoot hiện có, không sửa mã nguồn Chatwoot.
+# Dùng chung PostgreSQL (pgvector) và Redis của Chatwoot nhưng DỮ LIỆU TÁCH RIÊNG:
+#   - database riêng "duyai", tài khoản riêng "duyai_app" (không phải superuser → Row-Level Security có hiệu lực)
+#   - Redis database số 5 (Chatwoot dùng số 0)
+# Khởi động:  docker compose -p duyai -f docker-compose.duyai.yml --env-file .env up -d --build
+name: duyai
+
+x-duyai: &duyai
+  build: ../app
+  image: duyai/customer-support:1.0.0
+  env_file: .env
+  restart: unless-stopped
+  volumes:
+    - duyai_uploads:/data/uploads
+
+services:
+  duyai-api:
+    <<: *duyai
+    networks:
+      chatwoot:
+        aliases: [duyai.internal]   # Chatwoot gửi tin tới http://duyai.internal:8000
+    ports:
+      - "${DUYAI_PORT:-3100}:8000"
+    command: ["sh", "-c", "python -m duyai.cli migrate && python -m duyai.cli serve"]
+
+  duyai-worker:
+    <<: *duyai
+    networks: [chatwoot]
+    command: ["python", "-m", "duyai.cli", "worker"]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import duyai' || exit 1"]
+      interval: 60s
+    depends_on:
+      duyai-api:
+        condition: service_healthy
+
+volumes:
+  duyai_uploads:
+
+networks:
+  chatwoot:
+    external: true
+    name: ${CHATWOOT_NETWORK:-chatwoot_default}

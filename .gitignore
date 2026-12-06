@@ -1,0 +1,6 @@
+deploy/.env
+deploy/last-backup.txt
+**/__pycache__/
+*.pyc
+.pytest_cache/
+bao-cao-kiem-tra-*.txt

@@ -1,0 +1,19 @@
+📸 01-dang-nhap
+📸 02-thiet-lap-ban-dau
+📸 03-thiet-lap-da-ket-noi
+📸 04-kho-kien-thuc-tai-lieu
+📸 05-kho-kien-thuc-san-pham
+📸 06-kho-kien-thuc-can-xem-lai
+📸 07-kho-kien-thuc-tim-kiem
+📸 08-cai-dat-ai
+📸 09-cai-dat-rieng-lien-he
+📸 10-kiem-thu-ai
+📸 11-kiem-thu-so-sanh-va-chan-bia
+📸 12-thiet-lap-hoan-tat
+📸 13-tab-tro-ly-ai-trong-chatwoot
+Tin đã gửi cho khách: ['Dạ giá sản phẩm này em cần kiểm tra lại cho chính xác, em phản hồi anh/chị ngay ạ.']
+📸 14-nhat-ky-chat-luong
+📸 15-goi-su-dung
+📸 16-dien-thoai-kho-kien-thuc
+📸 17-dien-thoai-menu
+Không có lỗi JavaScript trên mọi trang.

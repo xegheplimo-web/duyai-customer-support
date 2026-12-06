@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block subtitle %}<div class="muted">Tải tài liệu lên – AI tự đọc, nhận diện sản phẩm, giá, kích thước và phân loại.</div>{% endblock %}
+{% block content %}
+<div class="grid g3" id="kbStats"></div>
+<div class="card">
+  <div class="dropzone" id="dropzone">
+    <div style="font-size:30px">⬆</div>
+    <div><b>Kéo thả tệp vào đây</b> hoặc bấm để chọn (chọn được nhiều tệp)</div>
+    <div class="muted small">Ảnh sản phẩm, ảnh bảng giá, PDF, Word (.docx), Excel (.xlsx), CSV, TXT</div>
+    <input type="file" id="fileInput" multiple class="hidden" accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.pdf,.docx,.xlsx,.xlsm,.csv,.txt,.md">
+  </div>
+  <div class="row" style="margin-top:10px">
+    <label class="row" style="margin:0;font-weight:400"><input type="checkbox" id="preferNewer" checked>
+      Thông tin mới thay thế thông tin cũ khi trùng sản phẩm (vd. bảng giá mới)</label>
+    <button class="btn" id="btnTextDoc">+ Nhập văn bản trực tiếp</button>
+  </div>
+  <div id="textDocForm" class="hidden" style="margin-top:10px">
+    <label>Tiêu đề</label><input type="text" id="tdTitle" placeholder="Ví dụ: Chính sách đổi trả">
+    <label>Nội dung</label><textarea id="tdContent" rows="6" placeholder="Nhập thông tin cho AI…"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn primary" id="btnSaveText">Lưu vào kho kiến thức</button></div>
+  </div>
+  <div id="uploadResults"></div>
+</div>
+<div class="tabs" id="kbTabs">
+  <button data-tab="products" class="active">Sản phẩm AI đã hiểu</button>
+  <button data-tab="docs">Tài liệu nguồn</button>
+  <button data-tab="search">Thử tìm kiếm</button>
+</div>
+<div id="tab-products" class="card">
+  <div class="row"><input type="search" id="prodQ" placeholder="Tìm sản phẩm…" class="grow" style="max-width:340px">
+    <select id="prodFilter" style="max-width:240px"><option value="">Tất cả còn hiệu lực</option><option value="issues">Cần xem lại / mâu thuẫn</option>
+      <option value="superseded">Đã bị thay thế</option><option value="disabled">Đã tắt</option></select></div>
+  <div class="table-wrap" style="margin-top:10px"><table><thead><tr><th>Sản phẩm</th><th>Kích thước</th><th>Giá</th><th>Danh mục</th>
+    <th>Trạng thái</th><th>Nguồn</th><th></th></tr></thead><tbody id="prodBody"></tbody></table></div>
+</div>
+<div id="tab-docs" class="card hidden"><div class="table-wrap"><table><thead><tr><th>Tài liệu</th><th>Loại</th><th>Trạng thái xử lý</th>
+  <th>Kết quả</th><th>Dùng cho AI</th><th></th></tr></thead><tbody id="docBody"></tbody></table></div></div>
+<div id="tab-search" class="card hidden"><div class="row"><input type="search" id="testQ" class="grow" placeholder="Gõ câu hỏi như khách hàng, vd: đệm 1m8 giá bao nhiêu"><button class="btn primary" id="btnTestQ">Tìm</button></div>
+  <div id="testResults" style="margin-top:10px"></div></div>
+<dialog id="prodDialog" style="border:0;border-radius:12px;max-width:560px;width:95%;padding:0">
+  <form method="dialog" class="card" style="margin:0" id="prodForm">
+    <h2>Sửa thông tin sản phẩm</h2><p class="muted small">Sau khi lưu, thông tin được coi là <b>đã xác nhận</b> và được ưu tiên.</p>
+    <div class="grid g2"><div><label>Tên</label><input type="text" name="name"></div><div><label>Thương hiệu</label><input type="text" name="brand"></div>
+      <div><label>Kích thước / phiên bản</label><input type="text" name="variant"></div><div><label>Giá (VND)</label><input type="text" name="price"></div>
+      <div><label>Danh mục</label><input type="text" name="category"></div><div><label>Chất liệu</label><input type="text" name="material"></div></div>
+    <label>Mô tả / công dụng</label><textarea name="description" rows="3"></textarea>
+    <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" value="cancel">Hủy</button><button class="btn primary" value="save" id="prodSave">Lưu & xác nhận</button></div>
+  </form></dialog>
+{% endblock %}

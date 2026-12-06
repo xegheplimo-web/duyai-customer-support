@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block subtitle %}<div class="muted">Cách trợ lý AI giao tiếp với mọi liên hệ (có thể tùy chỉnh riêng cho từng người).</div>{% endblock %}
+{% block actions %}<button class="btn primary" id="btnSaveCfg">Lưu cài đặt</button>{% endblock %}
+{% block content %}
+{% if not is_admin %}<div class="alert warn">Bạn đang xem với quyền Nhân viên – chỉ Quản trị viên mới lưu được thay đổi.</div>{% endif %}
+<div class="card"><h2>Bắt đầu nhanh</h2>
+  <div class="row" id="tplRow"></div>
+  <label style="margin-top:14px">Hoặc mô tả bằng lời <span class="hint">– hệ thống tự điền cấu hình, bạn xem lại rồi Lưu</span></label>
+  <textarea id="nlDesc" rows="3" placeholder="Ví dụ: Trợ lý tên Mai, tư vấn bán đệm hơi, xưng em gọi anh/chị, trả lời ngắn gọn, thân thiện, không bàn chuyện chính trị"></textarea>
+  <div class="row" style="margin-top:8px"><button class="btn" id="btnNl">Tạo cấu hình từ mô tả</button><span id="nlResult" class="muted small"></span></div>
+</div>
+<form id="cfgForm">
+<div class="grid g2">
+  <div class="card"><h2>Danh tính & giọng điệu</h2>
+    <label>Tên trợ lý AI</label><input type="text" name="assistant_name">
+    <label>Vai trò</label><input type="text" name="role">
+    <div class="grid g2"><div><label>AI tự xưng</label><input type="text" name="self_pronoun"></div><div><label>Gọi khách là</label><input type="text" name="address_as"></div></div>
+    <label>Phong cách giao tiếp</label><input type="text" name="style">
+    <div class="grid g2"><div><label>Ngôn ngữ</label><select name="language"><option value="auto">Theo ngôn ngữ của khách</option><option value="vi">Luôn tiếng Việt</option><option value="en">Luôn tiếng Anh</option></select></div>
+      <div><label>Độ dài câu trả lời</label><select name="reply_length"><option value="short">Ngắn gọn</option><option value="medium">Vừa phải</option><option value="long">Chi tiết</option></select></div></div>
+    <label>Mục tiêu giao tiếp</label><input type="text" name="goal">
+  </div>
+  <div class="card"><h2>Nội dung</h2>
+    <label>Thông tin chung về cửa hàng <span class="hint">– địa chỉ, giờ mở cửa, hotline… (AI được phép dùng)</span></label><textarea name="business_info" rows="4"></textarea>
+    <label>Nội dung được phép trả lời</label><textarea name="allowed_topics" rows="2"></textarea>
+    <label>Nội dung KHÔNG được trả lời <span class="hint">– ngăn cách bằng dấu phẩy</span></label><textarea name="forbidden_topics" rows="2"></textarea>
+  </div>
+  <div class="card"><h2>Chế độ & bộ nhớ</h2>
+    <label>Chế độ mặc định</label><select name="default_mode"></select>
+    <p class="muted small">Tắt AI: bạn tự trả lời · Gợi ý: AI đề xuất (ghi chú nội bộ) · Chờ duyệt: AI soạn nháp, bạn bấm gửi · Tự động: AI trả lời trực tiếp trong phạm vi cho phép.</p>
+    <label>Bộ nhớ</label><select name="memory_mode"><option value="long">Ghi nhớ dài hạn (nhu cầu, sở thích…)</option><option value="short">Chỉ nhớ trong thời gian ngắn</option><option value="off">Không dùng bộ nhớ</option></select>
+    <label>Tối đa số lần tự trả lời / hội thoại / giờ <span class="hint">(chống vòng lặp)</span></label><input type="number" name="max_auto_replies_per_hour" min="1" max="200">
+  </div>
+  <div class="card"><h2>Chuyển cho người thật</h2>
+    <label class="row" style="font-weight:400"><input type="checkbox" name="handoff.on_request"> Khách yêu cầu gặp nhân viên</label>
+    <label class="row" style="font-weight:400"><input type="checkbox" name="handoff.on_complaint"> Khách phàn nàn, bức xúc</label>
+    <label class="row" style="font-weight:400"><input type="checkbox" name="handoff.on_missing_info"> AI thiếu dữ liệu để trả lời chính xác</label>
+    <label class="row" style="font-weight:400"><input type="checkbox" name="handoff.on_unconfirmed"> Giá/thông số chưa xác nhận hoặc mâu thuẫn</label>
+    <label>Từ khóa yêu cầu gặp người thật</label><input type="text" name="handoff.keywords">
+    <label>Tin nhắn gửi khách khi chuyển</label><input type="text" name="handoff.message">
+    <label>Sau khi nhân viên tiếp quản, AI tự bật lại sau (phút) <span class="hint">– 0 = chỉ bật lại thủ công</span></label><input type="number" name="handoff.resume_after_minutes" min="0">
+  </div>
+</div>
+<div class="card"><h2>Giờ hoạt động của AI</h2>
+  <label class="row" style="font-weight:400"><input type="checkbox" name="hours.enabled"> Chỉ hoạt động trong khung giờ dưới đây (bỏ chọn = 24/7)</label>
+  <div id="hoursGrid" class="grid g3" style="margin-top:8px"></div>
+</div>
+</form>
+<details class="card"><summary>Nâng cao: dùng khóa API mô hình AI riêng của bạn</summary>
+  <p class="muted small">Không bắt buộc. Nếu nhập, chi phí mô hình tính vào tài khoản nhà cung cấp của bạn. Khóa được mã hóa khi lưu.</p>
+  <div class="row"><input type="password" id="ownKey" placeholder="sk-…" class="grow" style="max-width:420px"><button class="btn" id="btnOwnKey">Lưu khóa</button><span id="ownKeyState" class="badge"></span></div>
+</details>
+<details class="card"><summary>Lịch sử thay đổi cài đặt</summary><div id="cfgHistory" class="small"></div></details>
+{% endblock %}

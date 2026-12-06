@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block subtitle %}<div class="muted">Làm theo từng bước – khoảng 5 phút. Bạn không cần biết kỹ thuật.</div>{% endblock %}
+{% block content %}
+<div id="setupAlerts"></div>
+<ol class="steps" id="setupSteps">
+  <li id="st-connect"><h3>Kết nối với Chatwoot</h3>
+    <p class="muted small">Hệ thống tự tạo trợ lý AI trong Chatwoot và tab "Trợ lý AI" trong cửa sổ hội thoại.</p>
+    <div class="row"><span id="connectState" class="badge">Đang kiểm tra…</span>
+      <button class="btn primary" id="btnConnect">Kết nối</button></div></li>
+  <li id="st-inbox"><h3>Chọn kênh nhắn tin để AI hỗ trợ</h3>
+    <p class="muted small">Kênh Website Chat, Facebook, Telegram… đã thêm trong Chatwoot sẽ hiện ở đây.</p>
+    <div id="inboxList" class="empty">Đang tải…</div>
+    <div class="row" style="margin-top:8px"><button class="btn primary" id="btnInboxes">Lưu lựa chọn kênh</button>
+      <button class="btn" id="btnNewWeb">+ Tạo kênh Website Chat</button>
+      <a class="btn ghost" target="_blank" rel="noopener" href="{{ chatwoot_url }}/app/accounts/{{ account.id }}/settings/inboxes/new">Thêm kênh khác trong Chatwoot ↗</a></div>
+    <div id="webInboxForm" class="card hidden" style="margin-top:10px">
+      <label>Tên kênh</label><input type="text" id="wiName" value="Website">
+      <label>Địa chỉ website <span class="hint">(vd. https://cuahang.vn)</span></label><input type="url" id="wiUrl" placeholder="https://">
+      <div class="row" style="margin-top:10px"><button class="btn primary" id="btnCreateWeb">Tạo kênh</button></div>
+      <div id="wiResult"></div>
+    </div></li>
+  <li id="st-kb"><h3>Cung cấp kiến thức cho AI</h3>
+    <p class="muted small">Tải ảnh sản phẩm, bảng giá, PDF, Word, Excel… AI tự đọc và sắp xếp.</p>
+    <div class="row"><span id="kbState" class="badge">—</span><a class="btn" href="{{ BASE }}/a/{{ account.id }}/knowledge">Mở Kho kiến thức</a></div></li>
+  <li id="st-cfg"><h3>Thiết lập cách AI giao tiếp</h3>
+    <p class="muted small">Chọn mẫu có sẵn (bán hàng, chăm sóc khách hàng…) hoặc mô tả bằng lời.</p>
+    <div class="row"><span id="cfgState" class="badge">—</span><a class="btn" href="{{ BASE }}/a/{{ account.id }}/settings">Mở Cài đặt AI</a></div></li>
+  <li id="st-test"><h3>Trò chuyện thử với AI</h3>
+    <p class="muted small">Tin nhắn thử không bao giờ được gửi cho khách thật.</p>
+    <div class="row"><span id="testState" class="badge">—</span><a class="btn" href="{{ BASE }}/a/{{ account.id }}/playground">Mở Kiểm thử AI</a></div></li>
+  <li id="st-activate"><h3>Kích hoạt</h3>
+    <p class="muted small">Khuyên dùng <b>Chờ duyệt</b> trong những ngày đầu: AI soạn sẵn, bạn xem và bấm gửi.</p>
+    <div class="switch" id="modeSwitch"></div>
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="btnActivate">Kích hoạt AI</button>
+      <button class="btn danger hidden" id="btnDeactivate">Tạm dừng toàn bộ AI</button><span id="activeState" class="badge">—</span></div></li>
+</ol>
+<div class="card"><h2>Mẹo</h2>
+<ul class="small">
+<li>Trong cửa sổ hội thoại Chatwoot, mở tab <b>Trợ lý AI</b> để đổi chế độ, duyệt bản nháp và cài đặt riêng cho từng khách.</li>
+<li>Khi nhân viên trả lời trực tiếp, AI tự dừng ở hội thoại đó (chế độ Tự động) cho đến khi bạn bật lại.</li>
+</ul></div>
+{% endblock %}

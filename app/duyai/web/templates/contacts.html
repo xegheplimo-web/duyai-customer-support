@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block subtitle %}<div class="muted">Bạn bè, khách VIP, đối tác, người thân… mỗi người một cách giao tiếp riêng.</div>{% endblock %}
+{% block content %}
+<div class="grid g2">
+  <div>
+    <div class="card"><h2>Tìm liên hệ trong Chatwoot</h2>
+      <div class="row"><input type="search" id="cQ" class="grow" placeholder="Tên, số điện thoại hoặc email"><button class="btn primary" id="btnCQ">Tìm</button></div>
+      <div id="cFound" style="margin-top:8px"></div></div>
+    <div class="card"><h2>Liên hệ đã có cài đặt riêng</h2><div id="cConfigured"></div></div>
+    <div class="card"><h2>Liên hệ nhắn tin gần đây</h2><div id="cRecent"></div></div>
+  </div>
+  <div id="contactEditor" class="card"><div class="empty">Chọn một liên hệ để cài đặt AI riêng.</div></div>
+</div>
+{% endblock %}

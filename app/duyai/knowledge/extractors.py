@@ -1,0 +1,234 @@
+"""Đọc nội dung từ tệp: ảnh, PDF, Word, Excel/CSV, TXT. Trả về các đoạn (segment) kèm vị trí nguồn."""
+from __future__ import annotations
+
+import csv
+import io
+import logging
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from PIL import Image, ImageOps
+
+log = logging.getLogger("duyai.extract")
+
+EXT_KIND = {
+    ".png": "image", ".jpg": "image", ".jpeg": "image", ".webp": "image", ".gif": "image", ".bmp": "image",
+    ".pdf": "pdf", ".docx": "docx", ".xlsx": "xlsx", ".xlsm": "xlsx", ".csv": "csv", ".txt": "txt", ".md": "txt",
+}
+MAGIC = {
+    "pdf": [b"%PDF"],
+    "docx": [b"PK\x03\x04"],
+    "xlsx": [b"PK\x03\x04"],
+    "image": [b"\x89PNG", b"\xff\xd8\xff", b"RIFF", b"GIF8", b"BM"],
+}
+
+
+class UnsupportedFile(ValueError):
+    pass
+
+
+@dataclass
+class Segment:
+    text: str = ""
+    source_ref: str = ""
+    image: bytes | None = None             # ảnh cần đọc bằng vision/OCR
+    image_mime: str = "image/png"
+    table: dict[str, Any] | None = None    # {"headers": [...], "rows": [[...]], "sheet": "..."}
+    meta: dict[str, Any] = field(default_factory=dict)
+
+
+def detect_kind(filename: str, data: bytes) -> str:
+    ext = Path(filename or "").suffix.lower()
+    kind = EXT_KIND.get(ext)
+    if not kind:
+        raise UnsupportedFile(f"Không hỗ trợ định dạng {ext or '(không có đuôi)'}. Hỗ trợ: ảnh, PDF, Word (.docx), Excel (.xlsx), CSV, TXT.")
+    sigs = MAGIC.get(kind)
+    if sigs and not any(data.startswith(s) for s in sigs):
+        raise UnsupportedFile("Nội dung tệp không khớp với đuôi tệp (tệp hỏng hoặc bị đổi tên).")
+    if kind in ("txt", "csv") and b"\x00" in data[:4096]:
+        raise UnsupportedFile("Tệp văn bản chứa dữ liệu nhị phân.")
+    return kind
+
+
+def decode_text(data: bytes) -> str:
+    for enc in ("utf-8-sig", "utf-16", "cp1258", "cp1252"):
+        try:
+            t = data.decode(enc)
+            if enc == "utf-16" and not data.startswith((b"\xff\xfe", b"\xfe\xff")):
+                continue
+            return t
+        except UnicodeDecodeError:
+            continue
+    return data.decode("utf-8", errors="replace")
+
+
+def normalize_image(data: bytes, max_side: int = 2000) -> bytes:
+    img = Image.open(io.BytesIO(data))
+    img = ImageOps.exif_transpose(img)
+    if img.mode not in ("RGB", "L"):
+        img = img.convert("RGB")
+    if max(img.size) > max_side:
+        img.thumbnail((max_side, max_side))
+    out = io.BytesIO()
+    img.save(out, format="PNG", optimize=True)
+    return out.getvalue()
+
+
+def extract(kind: str, data: bytes) -> list[Segment]:
+    if kind == "image":
+        return [Segment(image=normalize_image(data), source_ref="ảnh")]
+    if kind in ("txt", "text"):
+        return _paragraph_segments(decode_text(data))
+    if kind == "csv":
+        return _csv(data)
+    if kind == "docx":
+        return _docx(data)
+    if kind == "xlsx":
+        return _xlsx(data)
+    if kind == "pdf":
+        return _pdf(data)
+    raise UnsupportedFile(kind)
+
+
+def _paragraph_segments(text: str, prefix: str = "") -> list[Segment]:
+    text = text.replace("\r\n", "\n").strip()
+    if not text:
+        return []
+    return [Segment(text=text, source_ref=prefix or "văn bản")]
+
+
+def _csv(data: bytes) -> list[Segment]:
+    text = decode_text(data)
+    try:
+        dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t|")
+    except csv.Error:
+        dialect = csv.excel
+    all_rows = [r for r in csv.reader(io.StringIO(text), dialect) if any(c.strip() for c in r)]
+    if not all_rows:
+        return []
+    return [_table_segment(all_rows[0], all_rows[1:], "CSV")]
+
+
+def _table_segment(headers: list[Any], body: list[list[Any]], sheet: str) -> Segment:
+    headers = [str(h).strip() if h is not None else "" for h in headers]
+    lines = []
+    for r_idx, r in enumerate(body, start=2):
+        cells = [f"{headers[i] or f'Cột {i + 1}'}: {v}" for i, v in enumerate(r) if i < len(headers) and v not in (None, "")]
+        if cells:
+            lines.append(f"[dòng {r_idx}] " + "; ".join(cells))
+    return Segment(text="\n".join(lines), source_ref=sheet, table={"headers": headers, "rows": body, "sheet": sheet})
+
+
+def _xlsx(data: bytes) -> list[Segment]:
+    from openpyxl import load_workbook
+
+    wb = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+    segs: list[Segment] = []
+    for ws in wb.worksheets:
+        rows = [list(r) for r in ws.iter_rows(values_only=True)]
+        rows = [r for r in rows if any(v not in (None, "") for v in r)]
+        if not rows:
+            continue
+        # dòng tiêu đề = dòng đầu tiên có ít nhất 2 ô chữ
+        h_idx = next((i for i, r in enumerate(rows[:10]) if sum(isinstance(v, str) and v.strip() != "" for v in r) >= 2), 0)
+        segs.append(_table_segment(rows[h_idx], rows[h_idx + 1:], f"Sheet {ws.title}"))
+    wb.close()
+    return segs
+
+
+def _docx(data: bytes) -> list[Segment]:
+    import docx
+
+    d = docx.Document(io.BytesIO(data))
+    paras = [p.text.strip() for p in d.paragraphs if p.text.strip()]
+    segs = _paragraph_segments("\n".join(paras), "Word")
+    for t_idx, table in enumerate(d.tables, start=1):
+        rows = [[c.text.strip() for c in r.cells] for r in table.rows]
+        rows = [r for r in rows if any(rows)]
+        if len(rows) >= 2:
+            segs.append(_table_segment(rows[0], rows[1:], f"Bảng {t_idx}"))
+    return segs
+
+
+def _pdf(data: bytes) -> list[Segment]:
+    from pypdf import PdfReader
+
+    reader = PdfReader(io.BytesIO(data))
+    if reader.is_encrypted:
+        try:
+            reader.decrypt("")
+        except Exception as e:  # noqa: BLE001
+            raise UnsupportedFile("PDF có mật khẩu, không đọc được.") from e
+    segs: list[Segment] = []
+    scanned_pages: list[int] = []
+    for i, page in enumerate(reader.pages, start=1):
+        try:
+            text = (page.extract_text() or "").strip()
+        except Exception:  # noqa: BLE001
+            text = ""
+        if len(re.sub(r"\s", "", text)) >= 30:
+            segs.append(Segment(text=text, source_ref=f"trang {i}"))
+        else:
+            scanned_pages.append(i)
+    if scanned_pages:
+        segs.extend(_render_pdf_pages(data, scanned_pages))
+    return segs
+
+
+def _render_pdf_pages(data: bytes, pages: list[int], max_pages: int = 30) -> list[Segment]:
+    import pypdfium2 as pdfium
+
+    pdf = pdfium.PdfDocument(data)
+    out: list[Segment] = []
+    for p in pages[:max_pages]:
+        bitmap = pdf[p - 1].render(scale=2.0)
+        img = bitmap.to_pil()
+        buf = io.BytesIO()
+        img.save(buf, format="PNG")
+        out.append(Segment(image=normalize_image(buf.getvalue()), source_ref=f"trang {p} (bản quét)"))
+    pdf.close()
+    return out
+
+
+def ocr(image: bytes) -> str:
+    """Đọc chữ trong ảnh bằng Tesseract (tiếng Việt + tiếng Anh) – dùng khi mô hình không đọc được ảnh."""
+    try:
+        import pytesseract
+    except ImportError:
+        return ""
+    img = Image.open(io.BytesIO(image))
+    gray = ImageOps.grayscale(img)
+    if max(gray.size) < 1500:
+        gray = gray.resize((gray.width * 2, gray.height * 2))
+    try:
+        return pytesseract.image_to_string(gray, lang="vie+eng", config="--psm 6")
+    except Exception as e:  # noqa: BLE001
+        log.warning("OCR lỗi: %s", e)
+        try:
+            return pytesseract.image_to_string(gray, config="--psm 6")
+        except Exception:  # noqa: BLE001
+            return ""
+
+
+def chunk_text(text: str, size: int = 900, overlap: int = 120) -> list[str]:
+    text = re.sub(r"[ \t]+", " ", text or "").strip()
+    if not text:
+        return []
+    if len(text) <= size:
+        return [text]
+    parts: list[str] = []
+    buf = ""
+    for line in text.split("\n"):
+        if len(buf) + len(line) + 1 > size and buf:
+            parts.append(buf.strip())
+            buf = buf[-overlap:] + "\n" + line if overlap else line
+        else:
+            buf = f"{buf}\n{line}" if buf else line
+        while len(buf) > size * 1.5:
+            parts.append(buf[:size].strip())
+            buf = buf[size - overlap:]
+    if buf.strip():
+        parts.append(buf.strip())
+    return parts

@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chọn tài khoản · DuyAI</title><link rel="stylesheet" href="{{ BASE }}/static/app.css?v={{ version }}"></head>
+<body><div style="max-width:560px;margin:8vh auto;padding:0 16px">
+<h1>Chọn tài khoản</h1><p class="muted">Bạn thuộc nhiều tài khoản Chatwoot. Dữ liệu AI của mỗi tài khoản hoàn toàn tách biệt.</p>
+{% for a in accounts %}
+<a class="card" style="display:flex;justify-content:space-between;align-items:center" href="{{ BASE }}/a/{{ a.id }}/setup">
+  <span><strong>{{ a.name }}</strong><br><span class="muted small">Mã tài khoản #{{ a.id }}</span></span>
+  <span class="badge {{ 'info' if a.role == 'administrator' else '' }}">{{ 'Quản trị viên' if a.role == 'administrator' else 'Nhân viên' }}</span>
+</a>
+{% endfor %}
+<p><a href="{{ BASE }}/logout">Đăng xuất</a></p></div></body></html>

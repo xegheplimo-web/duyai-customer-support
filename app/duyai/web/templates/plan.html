@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block subtitle %}<div class="muted">Mức sử dụng trong tháng và giới hạn chi phí AI.</div>{% endblock %}
+{% block content %}
+<div id="planAlerts"></div>
+<div class="grid g2"><div class="card" id="usageCard"></div><div class="card" id="plansCard"></div></div>
+{% if is_admin %}
+<div class="card"><h2>Dữ liệu của tài khoản</h2>
+  <p class="small muted">Xóa toàn bộ dữ liệu AI (kho kiến thức, bộ nhớ, nhật ký, cài đặt riêng). Dữ liệu hội thoại trong Chatwoot không bị ảnh hưởng.</p>
+  <div class="row"><input type="text" id="delConfirm" placeholder='Gõ XOA để xác nhận' style="max-width:220px"><button class="btn danger" id="btnDelete">Xóa dữ liệu AI</button></div>
+</div>
+{% endif %}
+{% endblock %}

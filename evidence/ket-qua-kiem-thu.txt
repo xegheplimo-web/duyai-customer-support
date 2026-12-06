@@ -1,0 +1,50 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-8.3.5, pluggy-1.6.0 -- /usr/local/bin/python3
+rootdir: /home/claude/duyai-ai/app
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.15.1, platformdirs-4.13.5, respx-0.22.0
+collecting ... collected 40 items
+
+tests/test_api.py::test_csrf_and_login_required PASSED                   [  2%]
+tests/test_api.py::test_agent_role_limits PASSED                         [  5%]
+tests/test_api.py::test_pages_render PASSED                              [  7%]
+tests/test_api.py::test_sso_from_chatwoot_cookie PASSED                  [ 10%]
+tests/test_api.py::test_cost_limits_and_anomaly_pause PASSED             [ 12%]
+tests/test_api.py::test_message_quota PASSED                             [ 15%]
+tests/test_api.py::test_memory_lifecycle PASSED                          [ 17%]
+tests/test_api.py::test_echo_bot_loop_detected PASSED                    [ 20%]
+tests/test_api.py::test_resolved_conversation_resets_takeover PASSED     [ 22%]
+tests/test_api.py::test_kb_manage_disable_delete_and_masking PASSED      [ 25%]
+tests/test_api.py::test_missing_price_flagged_and_confirm PASSED         [ 27%]
+tests/test_api.py::test_config_save_history_and_from_text PASSED         [ 30%]
+tests/test_api.py::test_delete_all_data PASSED                           [ 32%]
+tests/test_api.py::test_human_reply_matching_draft_marks_sent PASSED     [ 35%]
+tests/test_api.py::test_takeover_auto_resume PASSED                      [ 37%]
+tests/test_nghiem_thu.py::test_01_hai_tai_khoan_khong_truy_cap_du_lieu_cua_nhau PASSED [ 40%]
+tests/test_nghiem_thu.py::test_02_hai_lien_he_nhan_cau_tra_loi_theo_cau_hinh_khac_nhau PASSED [ 42%]
+tests/test_nghiem_thu.py::test_02b_chi_dan_rieng_nam_trong_prompt PASSED [ 45%]
+tests/test_nghiem_thu.py::test_03_ai_doc_dung_hinh_anh_bang_gia PASSED   [ 47%]
+tests/test_nghiem_thu.py::test_04_ai_dung_bang_gia_moi_khi_cap_nhat PASSED [ 50%]
+tests/test_nghiem_thu.py::test_04b_gia_mau_thuan_thi_khong_bao_gia_va_yeu_cau_xac_nhan PASSED [ 52%]
+tests/test_nghiem_thu.py::test_05_ai_khong_bia_khi_thieu_du_lieu PASSED  [ 55%]
+tests/test_nghiem_thu.py::test_05b_khach_tu_dua_gia_khong_lam_thay_doi_gia_chinh_thuc PASSED [ 57%]
+tests/test_nghiem_thu.py::test_06_tin_nhan_den_nhieu_lan_khong_gui_trung PASSED [ 60%]
+tests/test_nghiem_thu.py::test_06b_khong_xu_ly_tin_cua_chinh_bot_va_gom_tin_lien_tiep PASSED [ 62%]
+tests/test_nghiem_thu.py::test_07_nguoi_that_tiep_quan_ai PASSED         [ 65%]
+tests/test_nghiem_thu.py::test_07b_khach_yeu_cau_nguoi_that PASSED       [ 67%]
+tests/test_nghiem_thu.py::test_08_tat_ai_khong_phat_sinh_tin_nhan_tu_dong PASSED [ 70%]
+tests/test_nghiem_thu.py::test_09_che_do_thu_nghiem_khong_gui_tin_that PASSED [ 72%]
+tests/test_nghiem_thu.py::test_10_khach_hang_moi_tu_hoan_thanh_thiet_lap PASSED [ 75%]
+tests/test_nghiem_thu.py::test_08b_ai_bo_qua_thi_hoi_thoai_duoc_mo_cho_nhan_vien PASSED [ 77%]
+tests/test_nghiem_thu.py::test_06c_khong_tra_loi_lai_cau_cu_khi_webhook_cua_bot_khong_quay_ve PASSED [ 80%]
+tests/test_unit.py::test_money_parsing PASSED                            [ 82%]
+tests/test_unit.py::test_guard_blocks_invented_facts PASSED              [ 85%]
+tests/test_unit.py::test_heuristic_price_list_and_table_mapping PASSED   [ 87%]
+tests/test_unit.py::test_extractors_docx_xlsx_pdf_csv PASSED             [ 90%]
+tests/test_unit.py::test_detect_kind_rejects_bad_files PASSED            [ 92%]
+tests/test_unit.py::test_hours PASSED                                    [ 95%]
+tests/test_unit.py::test_parse_webhook_payloads PASSED                   [ 97%]
+tests/test_unit.py::test_contact_config_merge_cannot_relax_rules PASSED  [100%]
+
+============================== 40 passed in 7.91s ==============================

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đăng nhập · DuyAI</title><link rel="stylesheet" href="{{ BASE }}/static/app.css?v={{ version }}"></head>
+<body>
+<div style="max-width:420px;margin:7vh auto;padding:0 16px">
+  <div style="text-align:center;margin-bottom:18px"><div style="font-size:26px;font-weight:800">DuyAI</div>
+    <div class="muted">Trợ lý giao tiếp AI cho Chatwoot</div></div>
+  <div class="card">
+    <h2>Đăng nhập bằng tài khoản Chatwoot</h2>
+    {% if error %}<div class="alert bad">{{ error }}</div>{% endif %}
+    <form method="post" action="{{ BASE }}/login" id="pwForm">
+      <input type="hidden" name="next" value="{{ next }}">
+      <label for="email">Email</label><input type="email" id="email" name="email" autocomplete="username" required>
+      <label for="password">Mật khẩu</label><input type="password" id="password" name="password" autocomplete="current-password" required>
+      <div style="margin-top:14px"><button class="btn primary" style="width:100%;justify-content:center">Đăng nhập</button></div>
+    </form>
+    <details style="margin-top:14px"><summary class="small">Đăng nhập bằng mã truy cập (tài khoản có bảo mật 2 lớp)</summary>
+      <form method="post" action="{{ BASE }}/login">
+        <input type="hidden" name="next" value="{{ next }}">
+        <label for="token">Access Token <span class="hint">– Chatwoot → Hồ sơ → Access Token</span></label>
+        <input type="password" id="token" name="token" required>
+        <div style="margin-top:10px"><button class="btn">Đăng nhập bằng mã</button></div>
+      </form>
+    </details>
+  </div>
+  <p class="small muted" style="text-align:center">Chưa có tài khoản? <a href="{{ chatwoot_url }}/app/auth/signup">Đăng ký miễn phí</a> rồi quay lại đây.</p>
+</div>
+</body></html>

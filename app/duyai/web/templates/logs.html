@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block subtitle %}<div class="muted">Mỗi tin nhắn AI xử lý đều có nhật ký từng bước. Đánh giá đúng/sai để cải thiện kiến thức.</div>{% endblock %}
+{% block content %}
+<div class="grid g3" id="statCards"></div>
+<div class="card" id="suggestBox"></div>
+<div class="card">
+  <div class="row"><select id="lgOutcome" style="max-width:240px"><option value="">Tất cả kết quả</option><option value="sent">Đã gửi</option><option value="draft">Bản nháp</option>
+    <option value="suggested">Gợi ý</option><option value="handoff">Chuyển nhân viên</option><option value="blocked">Bị chặn</option><option value="skipped">Bỏ qua</option><option value="error">Lỗi</option></select>
+    <select id="lgRating" style="max-width:200px"><option value="">Mọi đánh giá</option><option value="bad">Bị đánh giá sai</option></select></div>
+  <div id="lgList" style="margin-top:10px"></div>
+</div>
+{% if is_admin %}<details class="card"><summary>Nhật ký thao tác của tài khoản</summary><div id="auditList" class="small"></div></details>{% endif %}
+{% endblock %}

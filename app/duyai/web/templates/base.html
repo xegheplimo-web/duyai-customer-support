@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf" content="{{ csrf }}">
+<title>{{ title }} · DuyAI</title>
+<link rel="stylesheet" href="{{ BASE }}/static/app.css?v={{ version }}">
+</head>
+<body>
+<div class="topbar"><button id="menuBtn" aria-label="Mở menu">☰</button><strong>DuyAI</strong><span class="muted small">{{ title }}</span></div>
+<div class="layout">
+  <nav class="sidebar" id="sidebar">
+    <div class="logo">DuyAI <span>AI</span></div>
+    <div class="acct">Tài khoản</div>
+    <select id="acctSwitch" aria-label="Chọn tài khoản">
+      {% for a in accounts %}<option value="{{ a.id }}" {% if a.id == account.id %}selected{% endif %}>{{ a.name }}{% if a.role == 'administrator' %} (Quản trị){% endif %}</option>{% endfor %}
+    </select>
+    {% for key, label in pages.items() %}
+      <a class="nav {% if key == page %}active{% endif %}" href="{{ BASE }}/a/{{ account.id }}/{{ key }}">{{ label }}</a>
+    {% endfor %}
+    <div class="bottom">
+      <div>{{ sess.name or sess.email }}</div>
+      <div class="muted small">{{ 'Quản trị viên' if is_admin else 'Nhân viên' }}</div>
+      <div style="margin-top:8px"><a href="{{ chatwoot_url }}/app/accounts/{{ account.id }}/dashboard" target="_blank" rel="noopener">← Mở Chatwoot</a></div>
+      <div><a href="{{ BASE }}/logout">Đăng xuất</a></div>
+      <div class="muted small" style="margin-top:8px">Phiên bản {{ version }}</div>
+    </div>
+  </nav>
+  <main class="main">
+    <div class="page-head"><div><h1>{{ title }}</h1>{% block subtitle %}{% endblock %}</div><div class="row">{% block actions %}{% endblock %}</div></div>
+    {% block content %}{% endblock %}
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script>window.DUYAI = {base: "{{ BASE }}", accountId: {{ account.id }}, page: "{{ page }}", isAdmin: {{ 'true' if is_admin else 'false' }}, chatwootUrl: "{{ chatwoot_url }}"};</script>
+<script src="{{ BASE }}/static/app.js?v={{ version }}"></script>
+</body>
+</html>
