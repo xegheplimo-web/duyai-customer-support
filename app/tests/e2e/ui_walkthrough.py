@@ -167,7 +167,9 @@ def main() -> int:
         # Khách nhắn tin thật qua Chatwoot → webhook → AI soạn bản nháp
         state = httpx.get(MOCK + "/demo/state").json()
         conv = state["convs"][0]
-        token = json.loads(httpx.get(BASE + "/healthz").text) and _webhook_token()
+        assert httpx.get(BASE + "/healthz").json()["ok"] is True
+        token = _webhook_token()
+        assert token, "không đọc được webhook token"
         payload = httpx.get(MOCK + "/demo/payload", params={"conv": conv, "content": "Chào shop, đệm hơi Intex 1m8 x 2m giá bao nhiêu vậy?"}).json()
         assert httpx.post(f"{BASE}/webhooks/chatwoot/{token}", json=payload).status_code == 200
         page.wait_for_timeout(5000)
@@ -180,7 +182,8 @@ def main() -> int:
         page.wait_for_timeout(1500)
         sent = [c for c in httpx.get(MOCK + "/demo/state").json()["sent"] if not c["body"].get("private")]
         print("Tin đã gửi cho khách:", [c["body"]["content"] for c in sent])
-        assert sent and "Mai" not in sent[-1]["body"]["content"] or True
+        assert sent, "Không có tin nhắn nào được gửi cho khách"
+        assert "Mai" not in sent[-1]["body"]["content"], "Tin gửi còn lặp tên trợ lý"
 
         page.goto(BASE + "/a/1/logs")
         page.wait_for_selector("#lgList details")
