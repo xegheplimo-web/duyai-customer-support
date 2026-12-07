@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CASES = ROOT / "scripts" / "quality" / "ai_quality_cases.json"
 DEFAULT_OUT = ROOT / "evidence" / "ai-quality-report.json"
 
-VI_CHARS = set("ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ")
+VI_CHARS = set("ăâêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ")
 VI_WORDS = {"anh", "chi", "em", "shop", "gia", "khong", "duoc", "chao", "nhan", "vien", "kiem", "tra", "hang"}
 EN_WORDS = {"the", "is", "are", "how", "much", "price", "cost", "costs", "mattress", "hello", "thanks", "thank", "you", "air"}
 
