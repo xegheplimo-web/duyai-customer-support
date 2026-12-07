@@ -112,7 +112,7 @@ jobs:
           pip-audit -r app/requirements.txt --strict
       - name: Container/filesystem vulnerability report (report-only)
         continue-on-error: true
-        uses: aquasecurity/trivy-action@0.36.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
@@ -131,10 +131,7 @@ jobs:
         run: docker build -t duyai/customer-support:ci app
       - name: Container startup and healthcheck
         run: |
-          python - <<'PY' >> "$GITHUB_ENV"
-          import base64, os
-          print("DUYAI_MASTER_KEY=" + base64.urlsafe_b64encode(os.urandom(32)).decode())
-          PY
+          export DUYAI_MASTER_KEY="$(python -c 'import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())')"
           docker compose -p duyai-ci -f deploy/docker-compose.ci.yml up -d --wait --wait-timeout 120
           echo "--- healthz ---"
           curl -fsS http://127.0.0.1:3100/healthz
