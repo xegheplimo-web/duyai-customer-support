@@ -369,8 +369,8 @@ def _referent_needs_clarification(tenant_id: int, question: str, history: list[d
     products = _known_product_catalog(tenant_id)
     contexts = [_strip_ambiguous_referents(question)]
     contexts.extend(str(m.get("content") or "") for m in reversed(_exclude_batch(history, batch)) if m.get("content"))
-    for text in contexts:
-        matches = _matching_known_products(products, text)
+    for context_text in contexts:
+        matches = _matching_known_products(products, context_text)
         if matches:
             return len(matches) != 1
     return True

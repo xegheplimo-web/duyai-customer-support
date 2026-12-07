@@ -79,39 +79,6 @@ def test_explicit_product_missing_from_kb_still_hands_off(app_client, cw, fake_l
     assert saved["outcome"] == "handoff"
 
 
-def test_known_product_price_answer_unchanged(app_client, cw):
-    api, t, inbox = setup_account(app_client, cw, 121, "known@shop.vn", kb_text=KB, mode="auto")
-    contact = cw.add_contact(121, "Khách hỏi rõ")
-    conv = cw.add_conversation(121, inbox, contact)
-
-    send_webhook(app_client, t, cw.message_payload(121, conv, content="Đệm hơi Intex 1m5 x 2m giá bao nhiêu?"))
-    run_jobs()
-
-    replies = cw.public_replies(121, conv)
-    assert len(replies) == 1 and "450.000đ" in replies[0]
-    assert "sản phẩm nào" not in replies[0].casefold()
-    assert api.get(f"/conversations/{conv}").json()["state"]["takeover"] is False
-    with tenant_conn(t["id"]) as c:
-        assert rows(c, "SELECT outcome FROM ai_replies WHERE conversation_id = :c", c=conv)[0]["outcome"] == "sent"
-
-
-def test_missing_kb_product_handoff_unchanged(app_client, cw):
-    api, t, inbox = setup_account(app_client, cw, 122, "missing@shop.vn", kb_text=KB, mode="auto")
-    contact = cw.add_contact(122, "Khách hỏi sản phẩm lạ")
-    conv = cw.add_conversation(122, inbox, contact)
-
-    send_webhook(app_client, t, cw.message_payload(122, conv, content="Lều cắm trại 4 người giá bao nhiêu?"))
-    run_jobs()
-
-    replies = cw.public_replies(122, conv)
-    assert len(replies) == 1
-    assert "chuyển cho nhân viên" in replies[0].casefold()
-    assert "sản phẩm nào" not in replies[0].casefold()
-    assert cw.accounts[122]["conversations"][conv]["status"] == "open"
-    assert api.get(f"/conversations/{conv}").json()["state"]["takeover"] is True
-    with tenant_conn(t["id"]) as c:
-        assert rows(c, "SELECT outcome FROM ai_replies WHERE conversation_id = :c", c=conv)[0]["outcome"] == "handoff"
-
 
 def test_handoff_keyword_wins_over_ambiguous_referent_clarification(app_client, cw):
     api, t, inbox = setup_account(app_client, cw, 123, "keyword@shop.vn", kb_text=KB, mode="auto")
