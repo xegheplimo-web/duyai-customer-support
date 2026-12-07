@@ -1,0 +1,16 @@
+
+==> Sao lưu cơ sở dữ liệu
+  [OK] Đã sao lưu CSDL chatwoot_production -> chatwoot.dump
+  [OK] Đã sao lưu CSDL duyai -> duyai.dump
+
+==> Sao lưu cấu hình
+  [OK] Chatwoot .env
+  [OK] Chatwoot docker-compose.yml
+  [OK] DuyAI .env
+
+==> Sao lưu tệp đính kèm
+  [OK] Tệp đính kèm Chatwoot
+  [OK] Tài liệu Kho kiến thức
+
+Bản sao lưu: E:\duyai-backups\20261207-094114
+E:\duyai-backups\20261207-094114

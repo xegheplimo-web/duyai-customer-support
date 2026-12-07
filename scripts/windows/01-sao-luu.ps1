@@ -33,9 +33,43 @@ try {
     exit 1
 }
 
+function Protect-BackupDirectoryAcl([string]$Path) {
+    $userSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    $steps = @(
+        @("/reset"),
+        @("/inheritance:r"),
+        @("/remove:g", "*S-1-5-32-545"),
+        @("/remove:g", "*S-1-5-11"),
+        @("/grant:r", "*${userSid}:(OI)(CI)F", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F")
+    )
+    foreach ($step in $steps) {
+        $out = (& icacls $Path @step 2>&1 | Out-String).Trim()
+        if ($LASTEXITCODE -ne 0) { throw "Không khóa được quyền thư mục sao lưu '$Path': $out" }
+    }
+}
+
+function Backup-Redis {
+    $redis = $cw.Redis
+    $redisPass = $envs["REDIS_PASSWORD"]
+    if (-not $redis -or -not $redisPass) { Write-Note "Không có Redis/password – bỏ qua Redis"; return }
+    docker exec $redis.Name redis-cli --no-auth-warning -a $redisPass BGSAVE | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Redis BGSAVE lỗi" }
+    for ($i = 0; $i -lt 30; $i++) {
+        $info = docker exec $redis.Name redis-cli --no-auth-warning -a $redisPass INFO persistence 2>$null
+        if ($info -match "rdb_bgsave_in_progress:0") { break }
+        Start-Sleep -Seconds 1
+    }
+    $file = "chatwoot-redis.rdb"
+    docker cp "$($redis.Name):/data/dump.rdb" (Join-Path $dest $file) | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Không sao chép được Redis RDB" }
+    $script:manifest.files += $file
+    Write-Ok "Redis RDB -> $file"
+}
+
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $dest = Join-Path $BackupRoot $stamp
 New-Item -ItemType Directory -Force -Path $dest | Out-Null
+foreach ($aclPath in @($BackupRoot, $dest)) { Protect-BackupDirectoryAcl $aclPath }
 $envs = Read-EnvFile (Join-Path $ChatwootDir ".env")
 $pgUser = if ($envs["POSTGRES_USERNAME"]) { $envs["POSTGRES_USERNAME"] } else { "postgres" }
 $cwDb = if ($envs["POSTGRES_DATABASE"]) { $envs["POSTGRES_DATABASE"] } else { "chatwoot_production" }
@@ -70,6 +104,9 @@ if (-not $BoQuaTepDinhKem) {
     $api = (Get-Containers | Where-Object { $_.Project -eq "duyai" -and $_.Service -eq "duyai-api" } | Select-Object -First 1)
     if ($api) { docker cp "$($api.Name):/data/uploads" (Join-Path $dest "duyai-uploads") | Out-Null; $manifest.files += "duyai-uploads"; Write-Ok "Tài liệu Kho kiến thức" }
 }
+
+Write-Step "Sao lưu Redis"
+Backup-Redis
 Write-Utf8NoBom (Join-Path $dest "manifest.json") ($manifest | ConvertTo-Json)
 Write-Host ""
 Write-Host "Bản sao lưu: $dest" -ForegroundColor Green

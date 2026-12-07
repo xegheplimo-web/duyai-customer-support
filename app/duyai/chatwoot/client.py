@@ -8,11 +8,11 @@ from __future__ import annotations
 
 import json
 from typing import Any
-from urllib.parse import unquote
+from urllib.parse import unquote, urlparse
 
 import httpx
 
-from ..config import get_settings
+from ..config import get_settings, normalize_hostname
 
 
 class ChatwootError(RuntimeError):
@@ -30,18 +30,55 @@ def set_transport(t: httpx.BaseTransport | None) -> None:
     _transport = t
 
 
+def _effective_port(u: Any) -> int | None:
+    port = u.port
+    if port is not None:
+        return port
+    return {"http": 80, "https": 443}.get(u.scheme.lower())
+
+
 def to_internal(url: str) -> str:
     """Đổi URL công khai của Chatwoot (vd. http://localhost:3000) sang URL nội bộ trong Docker (http://rails:3000)."""
-    from urllib.parse import urlparse
     s = get_settings()
-    pub = s.chatwoot_public_url.rstrip("/")
-    if pub and url.startswith(pub):
-        return s.chatwoot_internal_url.rstrip("/") + url[len(pub):]
-    u = urlparse(url)
-    # Tệp đính kèm của Chatwoot (ActiveStorage) – FRONTEND_URL có thể là 0.0.0.0/localhost, không gọi được từ container
-    if u.path.startswith("/rails/active_storage/"):
-        return s.chatwoot_internal_url.rstrip("/") + u.path + (f"?{u.query}" if u.query else "")
-    return url
+    try:
+        u = urlparse(url)
+        pub = urlparse(s.chatwoot_public_url)
+        u_port = _effective_port(u)
+        pub_port = _effective_port(pub)
+    except ValueError:
+        return url
+    if (not u.hostname or not pub.hostname or u.scheme.lower() != pub.scheme.lower()
+            or normalize_hostname(u.hostname) != normalize_hostname(pub.hostname) or u_port != pub_port
+            or u.username is not None or u.password is not None):
+        return url
+    pub_path = pub.path.rstrip("/")
+    if pub_path:
+        if u.path != pub_path and not u.path.startswith(pub_path + "/"):
+            return url
+        rest = u.path[len(pub_path):]
+    else:
+        rest = u.path
+    suffix = rest
+    if u.query:
+        suffix += f"?{u.query}"
+    if u.fragment:
+        suffix += f"#{u.fragment}"
+    return s.chatwoot_internal_url.rstrip("/") + suffix
+
+
+def _validate_attachment_url(url: str) -> None:
+    message = "URL tệp đính kèm không hợp lệ hoặc không được phép"
+    try:
+        u = urlparse(url)
+        _ = u.port
+    except ValueError as e:
+        raise ChatwootError(message) from e
+    if u.scheme.lower() not in ("http", "https"):
+        raise ChatwootError(message)
+    if u.username is not None or u.password is not None or not u.hostname or "#" in url:
+        raise ChatwootError(message)
+    if normalize_hostname(u.hostname) not in get_settings().attachment_allowed_host_set:
+        raise ChatwootError(message)
 
 
 class ChatwootClient:
@@ -214,11 +251,13 @@ class ChatwootClient:
 
     def download(self, url: str, max_bytes: int) -> bytes:
         """Tải tệp đính kèm (URL ActiveStorage có chữ ký). Giới hạn dung lượng."""
+        _validate_attachment_url(url)
         target = to_internal(url)
+        _validate_attachment_url(target)
         try:
-            with httpx.Client(timeout=30, transport=_transport, follow_redirects=True) as c:
+            with httpx.Client(timeout=30, transport=_transport, follow_redirects=False) as c:
                 with c.stream("GET", target) as r:
-                    if r.status_code >= 400:
+                    if 300 <= r.status_code < 400 or r.status_code >= 400:
                         raise ChatwootError(f"Không tải được tệp đính kèm ({r.status_code})", r.status_code)
                     buf = bytearray()
                     for chunk in r.iter_bytes():
@@ -226,5 +265,5 @@ class ChatwootClient:
                         if len(buf) > max_bytes:
                             raise ChatwootError("Tệp đính kèm vượt quá dung lượng cho phép")
                     return bytes(buf)
-        except httpx.HTTPError as e:
+        except (httpx.HTTPError, httpx.InvalidURL) as e:
             raise ChatwootError(f"Lỗi tải tệp: {e}") from e

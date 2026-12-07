@@ -3,9 +3,29 @@ from __future__ import annotations
 
 import json
 from functools import lru_cache
+from urllib.parse import urlparse
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def normalize_hostname(host: str | None) -> str:
+    if not host:
+        return ""
+    h = host.strip().lower().rstrip(".")
+    if h.startswith("[") and h.endswith("]"):
+        h = h[1:-1]
+    try:
+        return h.encode("idna").decode("ascii")
+    except UnicodeError:
+        return h
+
+
+def hostname_from_url(url: str) -> str:
+    try:
+        return normalize_hostname(urlparse(url).hostname)
+    except ValueError:
+        return ""
 
 
 class Settings(BaseSettings):
@@ -27,6 +47,7 @@ class Settings(BaseSettings):
     # --- Chatwoot ---
     chatwoot_internal_url: str = Field("http://rails:3000", alias="CHATWOOT_INTERNAL_URL")
     chatwoot_public_url: str = Field("http://localhost:3000", alias="CHATWOOT_PUBLIC_URL")
+    attachment_allowed_hosts: str = Field("", alias="DUYAI_ATTACHMENT_ALLOWED_HOSTS")
 
     # --- Lưu trữ ---
     database_url: str = Field(..., alias="DUYAI_DATABASE_URL")
@@ -73,6 +94,19 @@ class Settings(BaseSettings):
     @property
     def super_admins(self) -> set[str]:
         return {e.strip().lower() for e in self.super_admin_emails.split(",") if e.strip()}
+
+    @property
+    def attachment_allowed_host_set(self) -> set[str]:
+        hosts = {
+            h for h in (hostname_from_url(self.chatwoot_internal_url), hostname_from_url(self.chatwoot_public_url)) if h
+        }
+        for raw in self.attachment_allowed_hosts.split(","):
+            if "://" in raw:
+                continue
+            h = normalize_hostname(raw)
+            if h:
+                hosts.add(h)
+        return hosts
 
 
 @lru_cache
