@@ -155,10 +155,34 @@ jobs:
     name: e2e
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && vars.E2E_ENABLED == 'true'
     steps:
       - name: E2E is a manual gate
         run: |
           echo "NOT RUN: E2E with real Chatwoot has no CI host/secret yet."
           echo "Local browser walkthrough evidence exists; this job is intentionally manual."
+          exit 1
+
+  ai-quality:
+    name: ai-quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    if: github.event_name == 'workflow_dispatch' && vars.AI_QUALITY_ENABLED == 'true'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: AI quality preflight
+        env:
+          AI_QUALITY_BASE: ${{ vars.AI_QUALITY_BASE }}
+          AI_QUALITY_CSRF: ${{ secrets.AI_QUALITY_CSRF }}
+          AI_QUALITY_COOKIE: ${{ secrets.AI_QUALITY_COOKIE }}
+        run: |
+          if [ -z "$AI_QUALITY_BASE" ] || [ -z "$AI_QUALITY_CSRF" ] || [ -z "$AI_QUALITY_COOKIE" ]; then
+            echo "NOT RUN: AI quality secrets/variables are not configured in CI."
+            echo "Use the local harness with a real model; do not report PASS."
+            exit 1
+          fi
+          echo "NOT RUN: CI live DuyAI session is not configured yet."
           exit 1

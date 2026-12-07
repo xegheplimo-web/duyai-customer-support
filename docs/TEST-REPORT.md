@@ -14,7 +14,7 @@ Baseline commit: `290e142` (sau khi làm sạch lịch sử Git).
 | Bảo mật | 12 test P0 security pass; gitleaks lịch sử 0 finding | `evidence/P0-02-security-dr.md` |
 | Chatwoot thật | Rails login 200; 3 hội thoại; backup restore 2/6/40 | `evidence/P0-02-security-dr.md` |
 | Docker image | `duyai/customer-support:1.0.0` build + healthz `{ok:true...}` | log phiên |
-| GitHub Actions run `47748107777` | **quality PASS; integration PASS; security PASS; build PASS; e2e SKIPPED** | https://github.com/xegheplimo-web/duyai-customer-support/actions/runs/47748107777 |
+| GitHub Actions run `47749063865` | **quality PASS; integration PASS; security PASS; build PASS; e2e SKIPPED** | https://github.com/xegheplimo-web/duyai-customer-support/actions/runs/47749063865 |
 | CI pytest artifact | **62 tests, 0 failures, 0 errors, 0 skipped** | artifact `pytest-evidence/ci-junit.xml` của run trên |
 
 ## Chưa chạy / chưa xác nhận
