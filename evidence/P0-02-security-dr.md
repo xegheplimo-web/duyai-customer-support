@@ -42,7 +42,9 @@ Kết quả: exit 0; thư mục `E:\duyai-backups\20261207-094114`, khoảng **1
 | `chatwoot-storage` | có thư mục; hiện không có file đính kèm (DB `attachments=0`) |
 | `duyai-uploads/1/a06e1ac19d49420d8f17af5ebf516483.png` | 22.123 bytes; SHA-256 khớp file đang chạy |
 | `manifest.json` | có, liệt kê 7 mục |
-| `chatwoot-redis.rdb` | 90 KB, `redis-check-rdb`: 860 keys; khôi phục vào Redis 7.4.12 tạm, `DBSIZE=804` |
+| `chatwoot-redis.rdb` | 90–127 KB, `redis-check-rdb`: 860 keys; khôi phục vào Redis 7.4.12 tạm, `DBSIZE=804`; script tự chạy `BGSAVE` + copy từ 10:02 |
+
+Script `01-sao-luu.ps1` đã được bổ sung bước `Backup-Redis` (BGSAVE, chờ `rdb_bgsave_in_progress:0`, `docker cp`) và ACL tự động cho thư mục backup. Lần chạy qua Task Scheduler lúc **10:45:48** tạo `20261207-104548` với 8 mục, gồm `chatwoot-redis.rdb`; `LastTaskResult=0`.
 
 ## 3. Diễn tập khôi phục trong môi trường cô lập
 Đã dùng container PostgreSQL 16 + pgvector tạm, **không** ghi vào DB thật:
@@ -79,15 +81,15 @@ cd F:/duyai-ai/app
 
 Kết quả: **12 passed** — SSRF metadata/foreign ActiveStorage bị chặn trước khi gọi mạng, redirect không được theo, URL tin cậy được rewrite, host phụ được allowlist, IDOR tài khoản bị 403, CSRF thiếu bị 403, webhook sai account bị 403, token sai bị 404.
 
-Toàn bộ suite: **56 passed** (44 test cũ + 12 test P0), cùng môi trường PostgreSQL + pgvector + Redis thật.
+Toàn bộ suite: **62 passed** (57 test cũ + 5 test JSON retry P0-03a), cùng môi trường PostgreSQL + pgvector + Redis thật; JUnit ghi 62 tests, 0 failures/errors/skips.
 
 ## 5. Giới hạn còn lại
 
-- Redis của Chatwoot đã được backup thủ công (`chatwoot-redis.rdb`) và kiểm tra `redis-check-rdb` + khôi phục vào Redis tạm. Script `01-sao-luu.ps1` hiện chưa tự động copy Redis; cần bổ sung vào script trước khi coi là quy trình tự động đầy đủ.
-- Chưa diễn tập **toàn bộ cụm Chatwoot + DuyAI** bằng compose cô lập có webhook/traffic thật; mới kiểm tra DB + Rails login + DuyAI health.
+- Chưa diễn tập **toàn bộ cụm Chatwoot + DuyAI** bằng compose cô lập có webhook/traffic thật; đã kiểm tra DB + Rails login + DuyAI health + upload, nhưng chưa dựng lại nguyên cụm webhook/sidekiq.
 - Chưa có retention policy tự động và chưa mã hóa backup; hiện bảo vệ bằng ACL Windows. Nếu backup ra ngoài máy phải mã hóa.
-- Chưa có chính sách xóa/retention dữ liệu cá nhân theo NĐ 13/2023/NĐ-CP (đã có chính sách quyền và thời hạn mặc định, chưa có quy trình vận hành xóa tự động).
+- Chính sách dữ liệu cá nhân đã có tại `docs/09-chinh-sach-du-lieu-ca-nhan.md`; chưa có quy trình xóa tự động theo yêu cầu.
+- Task Scheduler dùng principal `atton` Interactive Limited; nếu user đăng xuất, lịch 02:00 có thể không chạy. Cần chuyển sang tài khoản dịch vụ hoặc xác nhận chính sách vận hành.
 
-## 5. Trạng thái
+## 6. Trạng thái
 
-**P0-02 — PARTIAL**: đã đóng phần backup/restore lõi và secret ACL; còn Redis, lịch tự động, mã hóa offsite, và chính sách dữ liệu.
+**P0-02 — PASS nội bộ**: backup phủ DB + cấu hình + storage + uploads + Redis, restore có bằng chứng ứng dụng đọc được, ACL secret/backup siết, lịch tự động chạy `LastTaskResult=0`, 12 test bảo mật và toàn suite 62 pass. Các mục retention/mã hóa/diễn tập toàn cụm còn để lại như giới hạn vận hành, không chặn bản cài nội bộ.
