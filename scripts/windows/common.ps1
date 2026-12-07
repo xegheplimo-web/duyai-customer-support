@@ -12,6 +12,11 @@ function Write-Ok([string]$m) { Write-Host "  [OK] $m" -ForegroundColor Green }
 function Write-Note([string]$m) { Write-Host "  [!] $m" -ForegroundColor Yellow }
 function Write-Bad([string]$m) { Write-Host "  [LOI] $m" -ForegroundColor Red }
 
+# `R` is a legacy shorthand used by the operator checker; PowerShell ships an
+# Invoke-History alias with the same name, so replace it with a writer.
+Remove-Item Alias:R -Force -ErrorAction SilentlyContinue
+function R { param([Parameter(ValueFromRemainingArguments = $true)]$Parts) Write-Host ($Parts -join ' ') }
+
 function Test-Docker {
     try {
         docker version --format "{{.Server.Version}}" | Out-Null

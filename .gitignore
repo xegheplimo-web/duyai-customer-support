@@ -3,4 +3,10 @@ deploy/last-backup.txt
 **/__pycache__/
 *.pyc
 .pytest_cache/
+.venv-test/
 bao-cao-kiem-tra-*.txt
+evidence/.dy-*
+evidence/.cw-cookies
+evidence/dy-setup.html
+evidence/dy-login.html
+evidence/dy-webinbox.json
