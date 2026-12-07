@@ -41,6 +41,24 @@ ORDER_CHANGE_WORDS = ["huy don", "doi dia chi", "thay doi dia chi", "hoan tien",
 AMBIGUOUS_REFERENT_PHRASES = ["cai do", "cai nay", "cai kia", "san pham nay", "san pham do", "loai do", "loai nay",
                               "mau nay", "mau do", "con nay", "con do",
                               "this one", "that one", "these ones", "those ones", "this product", "that product"]
+# Khớp có dấu để "màu đỏ" không bị nhầm với "mẫu đó"; vẫn nhận đầu vào không dấu.
+REFERENT_PATTERNS = [
+    r"\b(?:cái|cai)\s+(?:đó|do|này|nay|kia)\b",
+    r"\b(?:sản phẩm|san pham)\s+(?:này|nay|đó|do)\b",
+    r"\b(?:loại|loai)\s+(?:đó|do|này|nay)\b",
+    r"\b(?:mẫu|mau)\s+(?:này|nay|đó|do)\b",
+    r"\b(?:con)\s+(?:này|nay|đó|do)\b",
+    r"\b(?:this|that|these|those)\s+(?:one|ones|product)\b",
+]
+GENERIC_QUERY_WORDS = {
+    "gia", "bao", "nhieu", "the", "nao", "sao", "khong", "co", "cho", "hoi", "muon", "can", "mua", "ban",
+    "xem", "tu", "van", "giup", "a", "nhe", "vay", "nay", "do", "kia", "cai", "mau", "loai", "san", "pham",
+    "con", "chiec", "bo", "sp", "hang", "ben", "tot", "dep", "dung", "duoc", "lam", "gi", "dau", "o", "tai",
+    "em", "anh", "chi", "minh", "toi", "shop", "oi", "nhu", "va", "la", "co", "the", "nay", "dem",
+    "how", "much", "is", "are", "this", "that", "these", "those", "one", "ones", "product", "price", "cost",
+    "hello", "thanks", "thank", "you", "air", "to", "for", "can", "do", "does", "what", "when", "where",
+    "which", "my", "i", "we", "your", "please", "delivery", "available", "ship", "shipping",
+}
 # Giới hạn an toàn khi quét catalog để khớp đại từ: tối đa 5000 dòng; catalog lớn hơn cần truy vấn
 # theo mục tiêu thay vì ngầm coi các dòng đầu là toàn bộ sản phẩm.
 PRODUCT_CATALOG_MATCH_LIMIT = 5000
@@ -327,15 +345,14 @@ def _matches_any(text_norm: str, phrases: list[str]) -> str | None:
 
 
 def _contains_ambiguous_referent(text: str) -> bool:
-    normalized = normalize_name(text)
-    return any(re.search(rf"\b{re.escape(phrase)}\b", normalized) for phrase in AMBIGUOUS_REFERENT_PHRASES)
+    return any(re.search(pattern, (text or "").casefold()) for pattern in REFERENT_PATTERNS)
 
 
 def _strip_ambiguous_referents(text: str) -> str:
-    normalized = normalize_name(text)
-    for phrase in sorted(AMBIGUOUS_REFERENT_PHRASES, key=len, reverse=True):
-        normalized = re.sub(rf"\b{re.escape(phrase)}\b", " ", normalized)
-    return re.sub(r"\s+", " ", normalized).strip()
+    stripped = text or ""
+    for pattern in sorted(REFERENT_PATTERNS, key=len, reverse=True):
+        stripped = re.sub(pattern, " ", stripped, flags=re.I)
+    return re.sub(r"\s+", " ", stripped).strip()
 
 
 def _known_product_catalog(tenant_id: int) -> list[dict[str, Any]]:
@@ -354,17 +371,33 @@ def _matching_known_products(products: list[dict[str, Any]], text: str) -> dict[
         return {}
     padded = f" {normalized} "
     words = set(normalized.split())
-    exact, fuzzy = [], []
+    name_matches, variant_matches, fuzzy = [], [], []
     for product in products:
         full = normalize_name(str(product.get("name") or ""))
         variant = normalize_name(str(product.get("variant") or ""))
-        if (full and f" {full} " in padded) or (len(variant) >= 3 and f" {variant} " in padded):
-            exact.append(product)
-            continue
+        if full and f" {full} " in padded:
+            name_matches.append(product)
+        if len(variant) >= 3 and f" {variant} " in padded:
+            variant_matches.append(product)
         overlap = set(full.split()) & words
         if len(overlap) >= 2 and any(len(tok) >= 4 or any(ch.isdigit() for ch in tok) for tok in overlap):
             fuzzy.append(product)
-    return {int(p["id"]): p for p in (exact or fuzzy)}
+    if name_matches:
+        if variant_matches:
+            by_id = {int(p["id"]): p for p in variant_matches}
+            narrowed = [p for p in name_matches if int(p["id"]) in by_id]
+            if narrowed:
+                return {int(p["id"]): p for p in narrowed}
+        return {int(p["id"]): p for p in name_matches}
+    if variant_matches:
+        return {int(p["id"]): p for p in variant_matches}
+    return {int(p["id"]): p for p in fuzzy}
+
+
+def _has_explicit_product_phrase(text: str) -> bool:
+    """Câu có nêu tên/mô tả sản phẩm cụ thể, không chỉ đại từ và từ hỏi giá."""
+    normalized = normalize_name(_strip_ambiguous_referents(text))
+    return any(len(tok) >= 3 and tok not in GENERIC_QUERY_WORDS for tok in normalized.split())
 
 
 def _referent_needs_clarification(tenant_id: int, question: str, history: list[dict[str, Any]], batch: list[dict[str, Any]],
@@ -380,7 +413,10 @@ def _referent_needs_clarification(tenant_id: int, question: str, history: list[d
         matches = _matching_known_products(products, context_text)
         if matches:
             return len(matches) != 1
-    return True
+    # Không khớp catalog nhưng khách đã nêu sản phẩm cụ thể (kể cả sản phẩm
+    # chưa có trong kho tri thức) → để luồng trả lời/handoff xử lý, không hỏi
+    # lại một sản phẩm khách vừa nói tên.
+    return not any(_has_explicit_product_phrase(context_text) for context_text in contexts)
 
 
 def _referent_clarification_reply(eff: dict[str, Any], question: str) -> str:

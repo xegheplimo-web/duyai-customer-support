@@ -146,3 +146,48 @@ def test_configured_english_clarification_reply_even_for_vietnamese_question():
     assert "which product" in low
     assert "sản phẩm nào" not in low
     assert "450" not in reply and "520" not in reply and "999" not in reply
+
+
+def test_explicit_variant_disambiguates_same_product_name(app_client, cw):
+    api, t, inbox = setup_account(app_client, cw, 126, "variant@shop.vn", kb_text=KB, mode="auto")
+    contact = cw.add_contact(126, "Khách chọn size")
+    conv = cw.add_conversation(126, inbox, contact)
+
+    send_webhook(app_client, t, cw.message_payload(126, conv, content="Đệm hơi Intex 1m5 x 2m, cái này giá bao nhiêu?"))
+    run_jobs()
+
+    replies = cw.public_replies(126, conv)
+    assert len(replies) == 1
+    assert "450.000đ" in replies[0]
+    assert "sản phẩm nào" not in replies[0].casefold()
+
+
+def test_explicit_unknown_product_with_referent_hands_off(app_client, cw, fake_llm):
+    api, t, inbox = setup_account(app_client, cw, 127, "unknown-referent@shop.vn", kb_text=KB, mode="auto")
+    fake_llm.hallucinate = True
+    contact = cw.add_contact(127, "Khách hỏi lều")
+    conv = cw.add_conversation(127, inbox, contact)
+
+    send_webhook(app_client, t, cw.message_payload(127, conv, content="Lều cắm trại 4 người, mẫu này giá bao nhiêu?"))
+    run_jobs()
+
+    replies = cw.public_replies(127, conv)
+    assert len(replies) == 1
+    low = replies[0].casefold()
+    assert "chuyển cho nhân viên" in low
+    assert "sản phẩm nào" not in low
+
+
+def test_color_word_is_not_an_ambiguous_referent() -> None:
+    text = "Áo khoác màu đỏ giá bao nhiêu?"
+    assert pipeline._contains_ambiguous_referent(text) is False
+    assert "màu đỏ" in pipeline._strip_ambiguous_referents(text)
+
+
+def test_matching_known_products_narrows_by_variant() -> None:
+    products = [
+        {"id": 1, "name": "Đệm hơi Intex", "variant": "1m5 x 2m"},
+        {"id": 2, "name": "Đệm hơi Intex", "variant": "1m8 x 2m"},
+    ]
+    matches = pipeline._matching_known_products(products, "Đệm hơi Intex 1m5 x 2m, cái này giá bao nhiêu?")
+    assert set(matches) == {1}
