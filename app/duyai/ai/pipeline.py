@@ -238,6 +238,8 @@ QUY TẮC BẮT BUỘC:
 9. Khi khách hỏi lại thông tin họ đã cung cấp (tên, khu vực, sản phẩm quan tâm), ưu tiên THÔNG TIN KHÁCH ĐÃ CUNG CẤP trong ngữ cảnh; không bịa thêm.
 10. Bản ghi sản phẩm đang hoạt động (dòng có "Giá:") là nguồn giá hiện hành. Đoạn có "[GIÁ CŨ ĐÃ BỊ THAY THẾ" là dữ liệu lịch sử: bỏ qua hoàn toàn, không dùng để kết luận giá hiện tại.
 11. Chỉ báo giá cho đúng sản phẩm/kích thước khách hỏi; không đưa giá của sản phẩm khác, trừ khi khách yêu cầu bảng giá hoặc so sánh nhiều sản phẩm.
+12. Nếu câu hỏi về một chính sách/phương thức chưa được ghi rõ trong dữ liệu (ví dụ COD, trả góp, VAT, hóa đơn),
+    không suy đoán và không trả lời sang chính sách khác; nói chưa có thông tin và đặt "needs_human": true.
 Trả về DUY NHẤT JSON: {{"reply": "câu trả lời gửi khách", "used_sources": ["S1"], "needs_human": false, "reason": "", "confidence": 0.0}}"""
     if cfg.get("language", "auto") == "auto":
         hint = _language_hint(question)
