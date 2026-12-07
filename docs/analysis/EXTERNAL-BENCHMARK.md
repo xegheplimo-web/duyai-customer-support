@@ -117,8 +117,10 @@ end-to-end hay production readiness.
 
 | Split | Câu | Doc hit | Doc hit rate | MRR | Page hit rate |
 |---|---:|---:|---:|---:|---:|
-| dev | 85 | 64 | 75,29 % | 0,5084 | 10,59 % |
-| acceptance | 64 | 56 | 87,50 % | 0,6661 | 7,81 % |
+| dev | 85 | 67 | 78,82 % | 0,5299 | 12,94 % |
+| acceptance | 64 | 56 | 87,50 % | 0,6570 | 9,38 % |
+
+Lần chạy trên là sau khi tách parser khỏi benchmark (07/12/2026).
 
 Lệnh:
 
@@ -129,7 +131,7 @@ DUYAI_RUN_EXTERNAL_FULL=1 \
   app/tests/test_external_bench.py::test_bench300_full_retrieval_benchmark -q -o addopts=''
 ```
 
-Diễn giải: tài liệu đúng được tìm thấy trong top 10 ở 75–88 % câu; MRR ~0,51–0,66.
+Diễn giải: tài liệu đúng được tìm thấy trong top 10 ở 79–88 % câu; MRR ~0,53–0,66.
 Đây là baseline trên **toàn bộ 1.159 trang** của 10 tài liệu, không phải chỉ các trang
 bằng chứng, nên phản ánh đúng hơn retrieval thật. MRR/page hit có thể lệch nhỏ giữa các
 lần chạy do thứ hạng tie; doc-hit là chỉ số ổn định để gate. Page hit rất thấp vì `search()`
