@@ -33,6 +33,18 @@ def test_exclude_batch_compares_message_ids_not_dict_shapes() -> None:
     assert [m["content"] for m in kept] == ["câu cũ"]
 
 
+def test_customer_facts_use_latest_value_for_each_label() -> None:
+    history = [
+        _msg("Tôi tên Nam, ở Bắc Giang.", mid=1),
+        _msg("Mình đang ở Hà Nội.", mid=2),
+    ]
+
+    facts = pipeline._explicit_customer_facts(history)
+
+    assert ("Khu vực/địa chỉ", "Hà Nội") in facts
+    assert all("Bắc Giang" not in value for _, value in facts)
+
+
 def test_build_prompt_pins_explicit_name_and_location() -> None:
     history = [_msg("Tôi tên Nam, ở Bắc Giang.", mid=1)]
 
