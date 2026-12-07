@@ -29,6 +29,16 @@ MAGIC = {
     "image": [b"\x89PNG", b"\xff\xd8\xff", b"RIFF", b"GIF8", b"BM"],
 }
 
+# PPTX do người dùng tải lên: chặn zip bomb/resource exhaustion trước khi giải nén.
+MAX_PPTX_ENTRIES = 2_000
+MAX_PPTX_UNCOMPRESSED = 200 * 1024 * 1024
+MAX_PPTX_SLIDE_XML = 5 * 1024 * 1024
+
+
+def _unsafe_zip_name(name: str) -> bool:
+    normalized = name.replace("\\", "/")
+    return normalized.startswith("/") or ".." in normalized.split("/") or bool(re.match(r"^[A-Za-z]:", normalized))
+
 
 class UnsupportedFile(ValueError):
     pass
@@ -167,28 +177,40 @@ def _pptx(data: bytes) -> list[Segment]:
         archive = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile as exc:
         raise UnsupportedFile("Tệp PowerPoint hỏng hoặc không phải .pptx.") from exc
-    slides = []
-    for name in archive.namelist():
-        match = re.fullmatch(r"ppt/slides/slide(\d+)\.xml", name)
-        if match:
-            slides.append((int(match.group(1)), name))
-    ns = {"a": "http://schemas.openxmlformats.org/drawingml/2006/main"}
-    segs: list[Segment] = []
-    for slide_no, name in sorted(slides):
-        blob = archive.read(name)
-        # PPTX là tệp người dùng tải lên: chặn DTD/ENTITY trước khi parse để
-        # tránh XXE/billion-laughs; nội dung slide hợp lệ không cần DTD.
-        upper = blob.upper()
-        if b"<!DOCTYPE" in upper or b"<!ENTITY" in upper:
-            raise UnsupportedFile("Tệp PowerPoint chứa XML không an toàn.")
-        try:
-            root = ET.fromstring(blob)
-        except ET.ParseError:
-            continue
-        lines = [t.text.strip() for t in root.findall(".//a:t", ns) if t.text and t.text.strip()]
-        if lines:
-            segs.append(Segment(text="\n".join(lines), source_ref=f"Slide {slide_no}"))
-    archive.close()
+    try:
+        infos = archive.infolist()
+        if len(infos) > MAX_PPTX_ENTRIES:
+            raise UnsupportedFile("Tệp PowerPoint có quá nhiều thành phần.")
+        if any(_unsafe_zip_name(info.filename) for info in infos):
+            raise UnsupportedFile("Tệp PowerPoint chứa đường dẫn không an toàn.")
+        declared = sum(max(0, info.file_size) for info in infos)
+        if declared > MAX_PPTX_UNCOMPRESSED:
+            raise UnsupportedFile("Tệp PowerPoint giải nén vượt quá giới hạn cho phép.")
+        slides = []
+        for name in archive.namelist():
+            match = re.fullmatch(r"ppt/slides/slide(\d+)\.xml", name)
+            if match:
+                slides.append((int(match.group(1)), name))
+        ns = {"a": "http://schemas.openxmlformats.org/drawingml/2006/main"}
+        segs: list[Segment] = []
+        for slide_no, name in sorted(slides):
+            blob = archive.read(name)
+            if len(blob) > MAX_PPTX_SLIDE_XML:
+                raise UnsupportedFile("Trang PowerPoint quá lớn để xử lý an toàn.")
+            # PPTX là tệp người dùng tải lên: chặn DTD/ENTITY trước khi parse để
+            # tránh XXE/billion-laughs; nội dung slide hợp lệ không cần DTD.
+            upper = blob.upper()
+            if b"<!DOCTYPE" in upper or b"<!ENTITY" in upper:
+                raise UnsupportedFile("Tệp PowerPoint chứa XML không an toàn.")
+            try:
+                root = ET.fromstring(blob)
+            except ET.ParseError:
+                continue
+            lines = [t.text.strip() for t in root.findall(".//a:t", ns) if t.text and t.text.strip()]
+            if lines:
+                segs.append(Segment(text="\n".join(lines), source_ref=f"Slide {slide_no}"))
+    finally:
+        archive.close()
     if not segs:
         raise UnsupportedFile("Không tìm thấy nội dung chữ trong tệp PowerPoint.")
     return segs

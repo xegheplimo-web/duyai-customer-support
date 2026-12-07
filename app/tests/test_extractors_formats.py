@@ -10,6 +10,7 @@ import pytest
 from duyai.knowledge import extractors
 
 EXTERNAL_ROOT = Path(os.environ.get("DUYAI_EXTERNAL_DATA_DIR", "F:/duyai-ai-testdata/external"))
+PPTX_NS = "http://schemas.openxmlformats.org/drawingml/2006/main"
 
 
 def _pptx(xml: str) -> bytes:
@@ -44,6 +45,40 @@ def test_pptx_rejects_wrong_magic_and_unsafe_xml() -> None:
     data = _pptx('<!DOCTYPE x [<!ENTITY y "z">]><a:t>&y;</a:t>')
     with pytest.raises(extractors.UnsupportedFile):
         extractors.extract("pptx", data)
+
+
+def test_pptx_rejects_path_traversal_entry() -> None:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("../evil.xml", b"<x/>")
+        z.writestr("ppt/slides/slide1.xml", f'<a:t xmlns:a="{PPTX_NS}">ok</a:t>')
+    with pytest.raises(extractors.UnsupportedFile):
+        extractors.extract("pptx", buf.getvalue())
+
+
+def test_pptx_rejects_entry_flood_and_oversized_slide() -> None:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("ppt/slides/slide1.xml", f'<a:t xmlns:a="{PPTX_NS}">ok</a:t>')
+        for i in range(extractors.MAX_PPTX_ENTRIES):
+            z.writestr(f"junk/{i}.txt", b"")
+    with pytest.raises(extractors.UnsupportedFile):
+        extractors.extract("pptx", buf.getvalue())
+
+    huge = _pptx("x" * (extractors.MAX_PPTX_SLIDE_XML + 1))
+    with pytest.raises(extractors.UnsupportedFile):
+        extractors.extract("pptx", huge)
+
+
+def test_html_ignores_script_and_style_text() -> None:
+    data = (
+        '<html><head><style>SECRET_CSS</style></head><body>'
+        '<script>SECRET_JS</script><p>Nội dung công khai</p></body></html>'
+    ).encode()
+    segments = extractors.extract("html", data)
+    text = " ".join(s.text for s in segments)
+    assert "Nội dung công khai" in text
+    assert "SECRET_CSS" not in text and "SECRET_JS" not in text
 
 
 @pytest.mark.skipif(
