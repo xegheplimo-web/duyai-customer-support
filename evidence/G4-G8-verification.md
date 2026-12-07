@@ -77,7 +77,7 @@ Mọi báo cáo dưới đây là kết quả chạy thật trên máy hiện t�
   - restore vào DB cô lập `duyai_restore_test` → **thành công**;
   - đối chiếu `tenants=2`, `products=8`, `ai_replies=8`; sau đó xoá DB test.
 - Restart recovery: restart `duyai-api` + `duyai-worker` → cả hai **healthy**, `/healthz` **200**; số dòng DB trước/sau không đổi (`2/8/8`).
-- Mobile UI: viewport **390×844** trên Chrome thật; `scrollWidth == innerWidth` → **không tràn ngang**; ảnh chụp được lưu trong `evidence/`.
+- Mobile UI: viewport **390×844** trên Chrome thật; `scrollWidth == innerWidth` → **không tràn ngang**; ảnh chụp `evidence/duyai-setup-mobile.png`.
 - CI: đã thêm `.github/workflows/ci.yml` (pytest + Postgres/pgvector + Redis + Docker build). Repo **chưa có git remote** nên workflow **chưa chạy trên GitHub**; phần test/build tương đương đã chạy thật cục bộ.
 
 
