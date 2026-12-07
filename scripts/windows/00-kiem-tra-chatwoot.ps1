@@ -5,7 +5,7 @@
   .\00-kiem-tra-chatwoot.ps1 -ChatwootDir E:\chatwoot
 #>
 param(
-    [string]$ChatwootDir = "E:\chatwoot",
+    [string]$ChatwootDir = "",
     [string]$ChatwootUrl = "http://127.0.0.1:3000",
     [string]$Out = ""
 )
@@ -15,13 +15,21 @@ $report = New-Object System.Collections.Generic.List[string]
 function R([string]$line) { $report.Add($line); Write-Host $line }
 
 R "BÁO CÁO KIỂM TRA HỆ THỐNG CHATWOOT – $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
-R "Thư mục Chatwoot: $ChatwootDir"
 R ""
 if (-not (Test-Docker)) { R "[LỖI] Không chạy được Docker. Hãy mở Docker Desktop rồi chạy lại."; Write-Utf8NoBom $Out ($report -join "`r`n"); exit 1 }
 R "Docker: $(docker version --format '{{.Server.Version}}')"
 
 R ""; R "== CONTAINER =="
 $cw = Find-Chatwoot
+$resolvedChatwootDir = ""
+try {
+    $resolvedChatwootDir = Resolve-ChatwootDir $ChatwootDir $cw
+    R "Thư mục Chatwoot: $resolvedChatwootDir"
+} catch {
+    R "Thư mục Chatwoot: KHÔNG XÁC ĐỊNH"
+    R "[!] $($_.Exception.Message)"
+}
+if ($cw.Error) { R "[LỖI] $($cw.Error)" }
 foreach ($c in (Get-Containers)) { R ("{0,-40} {1,-38} {2}" -f $c.Name, $c.Image, $c.Status) }
 R ""
 R ("Rails:    " + $(if ($cw.Rails) { $cw.Rails.Name } else { "KHÔNG TÌM THẤY" }))
@@ -38,18 +46,23 @@ try {
 } catch { R "[LỖI] Không gọi được $ChatwootUrl/api : $($_.Exception.Message)" }
 
 R ""; R "== CẤU HÌNH (.env – đã che mật khẩu) =="
-$envPath = Join-Path $ChatwootDir ".env"
-$envs = Read-EnvFile $envPath
-if ($envs.Count -eq 0) { R "[!] Không đọc được $envPath" }
-$keys = "FRONTEND_URL","INSTALLATION_ENV","RAILS_ENV","ENABLE_ACCOUNT_SIGNUP","SAFE_FETCH_ALLOW_PRIVATE_NETWORK","ACTIVE_STORAGE_SERVICE",
-        "POSTGRES_HOST","POSTGRES_DATABASE","POSTGRES_USERNAME","REDIS_URL","SMTP_ADDRESS","SMTP_PORT","MAILER_SENDER_EMAIL",
-        "FB_APP_ID","TELEGRAM_BOT_TOKEN","DEFAULT_LOCALE","FORCE_SSL"
-foreach ($k in $keys) { R ("{0,-34} = {1}" -f $k, $(if ($envs.ContainsKey($k)) { $envs[$k] } else { "(không đặt)" })) }
-foreach ($k in "POSTGRES_PASSWORD","REDIS_PASSWORD","SECRET_KEY_BASE","SMTP_PASSWORD") {
-    R ("{0,-34} = {1}" -f $k, $(if ($envs[$k]) { "(đã đặt, " + $envs[$k].Length + " ký tự)" } else { "(TRỐNG)" }))
+$envs = @{}
+if ($resolvedChatwootDir) {
+    $envPath = Join-Path $resolvedChatwootDir ".env"
+    $envs = Read-EnvFile $envPath
+    if ($envs.Count -eq 0) { R "[!] Không đọc được $envPath" }
+    $keys = "FRONTEND_URL","INSTALLATION_ENV","RAILS_ENV","ENABLE_ACCOUNT_SIGNUP","SAFE_FETCH_ALLOW_PRIVATE_NETWORK","ACTIVE_STORAGE_SERVICE",
+            "POSTGRES_HOST","POSTGRES_DATABASE","POSTGRES_USERNAME","REDIS_URL","SMTP_ADDRESS","SMTP_PORT","MAILER_SENDER_EMAIL",
+            "FB_APP_ID","TELEGRAM_BOT_TOKEN","DEFAULT_LOCALE","FORCE_SSL"
+    foreach ($k in $keys) { R ("{0,-34} = {1}" -f $k, $(if ($envs.ContainsKey($k)) { $envs[$k] } else { "(không đặt)" })) }
+    foreach ($k in "POSTGRES_PASSWORD","REDIS_PASSWORD","SECRET_KEY_BASE","SMTP_PASSWORD") {
+        R ("{0,-34} = {1}" -f $k, $(if ($envs[$k]) { "(đã đặt, " + $envs[$k].Length + " ký tự)" } else { "(TRỐNG)" }))
+    }
+} else {
+    R "[!] Bỏ qua đọc .env vì chưa xác định được thư mục Chatwoot."
 }
 
-if ($cw.Postgres) {
+if ($cw.Postgres -and $cw.Postgres.State -eq "running") {
     $pgUser = if ($envs["POSTGRES_USERNAME"]) { $envs["POSTGRES_USERNAME"] } else { "postgres" }
     $db = if ($envs["POSTGRES_DATABASE"]) { $envs["POSTGRES_DATABASE"] } else { "chatwoot_production" }
     R ""; R "== CƠ SỞ DỮ LIỆU ($db) =="
@@ -71,26 +84,32 @@ SELECT 'Cấu hình ' || name || ' = ' || left(coalesce(serialized_value::text,'
 SELECT 'Database DuyAI: ' || CASE WHEN EXISTS (SELECT 1 FROM pg_database WHERE datname='duyai') THEN 'ĐÃ CÓ' ELSE 'chưa có' END;
 "@
     try { foreach ($l in (Invoke-Psql $cw.Postgres.Name $pgUser $db $q)) { R "  $l" } } catch { R "[LỖI] $($_.Exception.Message)" }
+} elseif ($cw.Postgres) {
+    R "[!] Container Postgres của Chatwoot không chạy; bỏ qua kiểm tra CSDL."
 }
 
 R ""; R "== MÃ NGUỒN =="
-if (Test-Path (Join-Path $ChatwootDir ".git")) {
-    Push-Location $ChatwootDir
-    try { R "Git: $(git rev-parse --short HEAD 2>$null)"; $chg = git status --short 2>$null; R ("Tệp đã sửa so với bản gốc: " + ($(if ($chg) { ($chg | Measure-Object).Count } else { 0 }))); foreach ($l in ($chg | Select-Object -First 40)) { R "  $l" } } finally { Pop-Location }
-} else { R "Thư mục Chatwoot không phải git (dùng image chính thức – không sửa mã nguồn)." }
-Get-ChildItem $ChatwootDir -File -ErrorAction SilentlyContinue | ForEach-Object { R ("  {0,-40} {1,10} byte  {2}" -f $_.Name, $_.Length, $_.LastWriteTime) }
+if ($resolvedChatwootDir) {
+    if (Test-Path (Join-Path $resolvedChatwootDir ".git")) {
+        Push-Location $resolvedChatwootDir
+        try { R "Git: $(git rev-parse --short HEAD 2>$null)"; $chg = git status --short 2>$null; R ("Tệp đã sửa so với bản gốc: " + ($(if ($chg) { ($chg | Measure-Object).Count } else { 0 }))); foreach ($l in ($chg | Select-Object -First 40)) { R "  $l" } } finally { Pop-Location }
+    } else { R "Thư mục Chatwoot không phải git (dùng image chính thức – không sửa mã nguồn)." }
+    Get-ChildItem $resolvedChatwootDir -File -ErrorAction SilentlyContinue | ForEach-Object { R ("  {0,-40} {1,10} byte  {2}" -f $_.Name, $_.Length, $_.LastWriteTime) }
+} else {
+    R "[!] Bỏ qua kiểm tra thư mục vì chưa xác định được thư mục Chatwoot."
+}
 
 R ""; R "== ĐÁNH GIÁ NHANH =="
 if ($cw.Rails -and $cw.Rails.Image -match "v?(\d+)\.(\d+)") {
     $maj = [int]$Matches[1]; $min = [int]$Matches[2]
     if ($maj -gt 4 -or ($maj -eq 4 -and $min -ge 14)) {
         if ($envs["SAFE_FETCH_ALLOW_PRIVATE_NETWORK"] -ne "true") {
-            R "[!] Chatwoot >= 4.14 chặn webhook/Agent Bot tới địa chỉ mạng nội bộ. Chạy trên máy: cài đặt sẽ hỏi bật SAFE_FETCH_ALLOW_PRIVATE_NETWORK=true; chạy thật: dùng URL HTTPS công khai cho DuyAI."
-        } else { R "[OK] SAFE_FETCH_ALLOW_PRIVATE_NETWORK=true – Chatwoot gửi được tin tới DuyAI trong mạng Docker." }
+            R "[!] Chatwoot >= 4.14 chặn webhook/Agent Bot tới địa chỉ mạng nội bộ. SAFE_FETCH đang tắt; chỉ bật bằng owner opt-in -ChoPhepSafeFetch cho local, hoặc tốt hơn dùng URL HTTPS công khai được kiểm soát."
+        } else { R "[OK] SAFE_FETCH_ALLOW_PRIVATE_NETWORK=true – Chatwoot gửi được tin tới DuyAI trong mạng Docker. Chỉ nên dùng cho local có kiểm soát." }
     }
 }
-if ($envs["ENABLE_ACCOUNT_SIGNUP"] -ne "true") { R "[!] Khách chưa tự đăng ký được (ENABLE_ACCOUNT_SIGNUP chưa bật hoặc cấu hình trong Super Admin)." }
-if (-not $envs["SMTP_ADDRESS"]) { R "[!] Chưa cấu hình email (SMTP) – khách tự đăng ký sẽ không nhận được email xác thực." }
+if ($envs["ENABLE_ACCOUNT_SIGNUP"] -ne "true") { R "[OK] Đăng ký công khai đang tắt hoặc chưa bật – đúng yêu cầu giai đoạn này; tạo tài khoản quản trị/người dùng thủ công." }
+if (-not $envs["SMTP_ADDRESS"]) { R "[!] Chưa cấu hình email (SMTP) – thư mời/đặt lại mật khẩu có thể không gửi được." }
 
 Write-Utf8NoBom $Out ($report -join "`r`n")
 Write-Host ""

@@ -184,7 +184,8 @@ class MockChatwoot:
                 ib["agent_bot"] = body.get("agent_bot")
                 return httpx.Response(204)
             bot = acc["bots"].get(ib["agent_bot"]) if ib["agent_bot"] else None
-            return j({k: v for k, v in bot.items() if k != "access_token"}) if bot else httpx.Response(204)
+            payload = {k: v for k, v in bot.items() if k != "access_token"} if bot else {}
+            return j({"agent_bot": payload})
         if rest == "/agent_bots" and req.method == "GET":
             return j([{k: v for k, v in b.items() if k != "access_token"} for b in acc["bots"].values()])
         if rest == "/agent_bots" and req.method == "POST":

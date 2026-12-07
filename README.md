@@ -19,10 +19,12 @@ DuyAI là **một dịch vụ độc lập chạy cạnh Chatwoot** (không sử
 2. Bấm đúp **`1-KIEM-TRA.cmd`** → xem/gửi file báo cáo `bao-cao-kiem-tra-*.txt` (chỉ đọc, không thay đổi gì).
 3. Bấm đúp **`2-CAI-DAT.cmd`** → script tự sao lưu, tạo CSDL riêng, hỏi khóa mô hình AI, dựng và chạy DuyAI, rồi kiểm tra kết nối.
 
+Khi chạy không tương tác bằng `-KhongHoi`, phải chuẩn bị trước `deploy\.env`: `LLM_API_KEY` cho provider thật (`fake` chỉ là demo, không đạt nghiệm thu cuối) và `DUYAI_SUPER_ADMIN_EMAILS`; Chatwoot cũng phải có đường đăng nhập admin/user (`FRONTEND_URL` hoặc tham số `-ChatwootPublicUrl`) và ít nhất một email quản trị trong danh sách phải là administrator Chatwoot đã tạo thủ công. Thiếu dữ liệu này script dừng trước khi thay đổi hệ thống.
+
 Mở `http://127.0.0.1:3100` (cùng tên máy với Chatwoot), đăng nhập bằng tài khoản Chatwoot → làm theo trang **Thiết lập**.
 Gỡ bỏ / quay lại như cũ: **`3-GO-CAI-DAT.cmd`**. Cập nhật: **`4-CAP-NHAT.cmd`**.
 
-> ⚠️ Chatwoot từ 4.14 chặn webhook/Agent Bot tới mạng nội bộ. Bản cài trên máy sẽ hỏi bật `SAFE_FETCH_ALLOW_PRIVATE_NETWORK=true` cho Chatwoot. Khi chạy thật cho nhiều khách tự đăng ký, hãy dùng chế độ `-CheDo public` với URL HTTPS (xem tài liệu cài đặt).
+> ⚠️ Chatwoot từ 4.14 chặn webhook/Agent Bot tới mạng nội bộ. `SAFE_FETCH_ALLOW_PRIVATE_NETWORK` mặc định **tắt** và `-KhongHoi` không bao giờ tự bật; chế độ local chỉ bật khi chủ sở hữu truyền rõ `-ChoPhepSafeFetch`, còn đường khuyến nghị là webhook HTTPS công khai được kiểm soát. `ENABLE_ACCOUNT_SIGNUP` luôn giữ/tắt trong giai đoạn này — tạo admin/user thủ công trong Chatwoot.
 
 ## Cấu trúc
 

@@ -2,32 +2,36 @@
 .SYNOPSIS
   Cài đặt DuyAI cạnh Chatwoot hiện có. Chạy lại nhiều lần được (không tạo trùng, không đổi khóa đã có).
 .PARAMETER CheDo
-  local  : chạy trên máy/LAN. Chatwoot gửi tin tới DuyAI qua mạng Docker nội bộ (cần SAFE_FETCH_ALLOW_PRIVATE_NETWORK=true).
+  local  : chạy trên máy/LAN. SAFE_FETCH_ALLOW_PRIVATE_NETWORK mặc định tắt; chỉ bật khi chủ sở hữu truyền -ChoPhepSafeFetch, hoặc dùng webhook HTTPS công khai được kiểm soát.
   public : chạy thật cho nhiều khách. DuyAI có URL HTTPS công khai (-WebhookUrl), giữ nguyên bảo vệ SSRF của Chatwoot.
 .EXAMPLE
   .\02-cai-dat.ps1 -ChatwootDir E:\chatwoot
   .\02-cai-dat.ps1 -CheDo public -PublicUrl https://ai.tenmien.vn -WebhookUrl https://ai.tenmien.vn -ChatwootPublicUrl https://chat.tenmien.vn
 #>
 param(
-    [string]$ChatwootDir = "E:\chatwoot",
+    [string]$ChatwootDir = "",
     [ValidateSet("local", "public")][string]$CheDo = "local",
     [int]$Port = 3100,
     [string]$PublicUrl = "",
     [string]$WebhookUrl = "",
     [string]$ChatwootPublicUrl = "",
-    [string]$BackupRoot = "E:\duyai-backups",
+    [string]$BackupRoot = "",
     [switch]$KhongSaoLuu,
-    [switch]$KhongHoi
+    [switch]$KhongHoi,
+    [switch]$ChoPhepSafeFetch
 )
 . (Join-Path $PSScriptRoot "common.ps1")
 
 Write-Step "1/8 Kiểm tra Docker và Chatwoot"
 if (-not (Test-Docker)) { Write-Bad "Docker chưa chạy. Mở Docker Desktop rồi chạy lại."; exit 1 }
 $cw = Find-Chatwoot
+if ($cw.Error) { Write-Bad $cw.Error; exit 1 }
 if (-not $cw.Rails -or -not $cw.Postgres -or -not $cw.Redis) { Write-Bad "Không tìm thấy đủ container Chatwoot (rails/postgres/redis). Hãy chạy 00-kiem-tra-chatwoot.ps1 và gửi báo cáo."; exit 1 }
+$notRunning = @(@($cw.Rails, $cw.Postgres, $cw.Redis) | Where-Object { $_.State -ne "running" })
+if ($notRunning.Count -gt 0) { Write-Bad "Container Chatwoot chưa chạy: $(($notRunning | ForEach-Object { $_.Name }) -join ', ')"; exit 1 }
 Write-Ok "Rails=$($cw.Rails.Name)  Postgres=$($cw.Postgres.Name)  Redis=$($cw.Redis.Name)  Mạng=$($cw.Network)"
+try { $ChatwootDir = Resolve-ChatwootDir $ChatwootDir $cw } catch { Write-Bad $_.Exception.Message; exit 1 }
 $cwEnvPath = Join-Path $ChatwootDir ".env"
-if (-not (Test-Path $cwEnvPath) -and $cw.WorkDir) { $cwEnvPath = Join-Path $cw.WorkDir ".env" }
 $cwEnv = Read-EnvFile $cwEnvPath
 if ($cwEnv.Count -eq 0) { Write-Bad "Không đọc được $cwEnvPath"; exit 1 }
 $pgUser = if ($cwEnv["POSTGRES_USERNAME"]) { $cwEnv["POSTGRES_USERNAME"] } else { "postgres" }
@@ -37,12 +41,55 @@ $pgHost = (docker inspect $cw.Postgres.Name | Out-String | ConvertFrom-Json)[0].
 $redisHost = (docker inspect $cw.Redis.Name | Out-String | ConvertFrom-Json)[0].Config.Labels."com.docker.compose.service"
 $railsHost = $cw.Rails.Service
 if (-not $pgHost) { $pgHost = "postgres" }; if (-not $redisHost) { $redisHost = "redis" }; if (-not $railsHost) { $railsHost = "rails" }
+$chatwootLoginPathSeeded = (-not [string]::IsNullOrWhiteSpace($ChatwootPublicUrl)) -or (-not [string]::IsNullOrWhiteSpace($cwEnv["FRONTEND_URL"]))
 if (-not $ChatwootPublicUrl) { $ChatwootPublicUrl = if ($cwEnv["FRONTEND_URL"]) { $cwEnv["FRONTEND_URL"].TrimEnd("/") } else { "http://127.0.0.1:3000" } }
 if (([uri]$ChatwootPublicUrl).Host -eq "0.0.0.0") { $ChatwootPublicUrl = "http://127.0.0.1:" + ([uri]$ChatwootPublicUrl).Port }
 # DuyAI dùng CÙNG tên máy với Chatwoot để tab "Trợ lý AI" (nhúng trong Chatwoot) giữ được phiên đăng nhập
 if (-not $PublicUrl) { $PublicUrl = ([uri]$ChatwootPublicUrl).Scheme + "://" + ([uri]$ChatwootPublicUrl).Host + ":$Port" }
 if ($CheDo -eq "public" -and -not $WebhookUrl) { Write-Bad "Chế độ public cần -WebhookUrl https://... (địa chỉ Chatwoot gọi được tới DuyAI)"; exit 1 }
 if (-not $WebhookUrl) { $WebhookUrl = "http://duyai.internal:8000" }
+
+if ($KhongHoi) {
+    $seedPath = $Script:EnvFile
+    if (-not (Test-Path $seedPath)) { $seedPath = Join-Path $Script:Deploy ".env.example" }
+    $preseed = Read-EnvFile $seedPath
+    $missing = @()
+    $llmProvider = $preseed["LLM_PROVIDER"]
+    if (-not $llmProvider) { $llmProvider = "openai_compat" }
+    if ($llmProvider.ToLowerInvariant() -ne "fake" -and [string]::IsNullOrWhiteSpace($preseed["LLM_API_KEY"])) {
+        $missing += "LLM_API_KEY trong deploy\.env (dùng provider thật cho nghiệm thu cuối)"
+    }
+    if ($llmProvider.ToLowerInvariant() -eq "fake") {
+        Write-Note "LLM_PROVIDER=fake chỉ là demo và không đạt nghiệm thu thật; hãy dùng provider thật cho nghiệm thu cuối."
+    }
+    if ([string]::IsNullOrWhiteSpace($preseed["DUYAI_SUPER_ADMIN_EMAILS"])) {
+        $missing += "DUYAI_SUPER_ADMIN_EMAILS trong deploy\.env"
+    }
+    if (-not $chatwootLoginPathSeeded) {
+        $missing += "đường đăng nhập Chatwoot cho admin/user (FRONTEND_URL trong Chatwoot .env hoặc -ChatwootPublicUrl)"
+    }
+    if ($missing.Count -eq 0) {
+        $emailList = @($preseed["DUYAI_SUPER_ADMIN_EMAILS"] -split "," | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+        $quoted = @($emailList | ForEach-Object { "'" + $_.Replace("'", "''").ToLowerInvariant() + "'" })
+        $cwDbName = if ($cwEnv["POSTGRES_DATABASE"]) { $cwEnv["POSTGRES_DATABASE"] } else { "chatwoot_production" }
+        $sqlAdmin = "SELECT count(*) FROM users u JOIN account_users au ON au.user_id = u.id WHERE au.role = 1 AND lower(u.email) IN (" + ($quoted -join ",") + ");"
+        try {
+            $adminCount = [int]((Invoke-Psql $cw.Postgres.Name $pgUser $cwDbName $sqlAdmin) | Select-Object -First 1)
+        } catch {
+            Write-Bad "Không kiểm tra được tài khoản admin Chatwoot trước khi cài không tương tác: $($_.Exception.Message)"
+            exit 1
+        }
+        if ($adminCount -lt 1) {
+            $missing += "ít nhất một email trong DUYAI_SUPER_ADMIN_EMAILS phải là tài khoản administrator đã tạo thủ công trong Chatwoot"
+        }
+    }
+    if ($missing.Count -gt 0) {
+        Write-Bad "Chế độ -KhongHoi thiếu dữ liệu đã chuẩn bị trước; chưa thay đổi Chatwoot/CSDL/tệp nào:"
+        foreach ($m in $missing) { Write-Bad "  - $m" }
+        Write-Bad "Hãy tạo/cập nhật deploy\.env và đường đăng nhập Chatwoot rồi chạy lại."
+        exit 1
+    }
+}
 
 Write-Step "2/8 Sao lưu trước khi thay đổi"
 if (-not $KhongSaoLuu) {
@@ -127,19 +174,34 @@ Write-Ok "CSDL 'duyai' + tài khoản 'duyai_app' (không phải superuser) + pg
 Write-Step "5/8 Cấu hình Chatwoot (chỉ biến môi trường, KHÔNG sửa mã nguồn)"
 $changed = $false
 $copy = Join-Path $ChatwootDir (".env.truoc-duyai-" + (Get-Date -Format "yyyyMMddHHmmss"))
-if ($CheDo -eq "local" -and $cwEnv["SAFE_FETCH_ALLOW_PRIVATE_NETWORK"] -ne "true") {
-    Write-Host "  Chatwoot $($cw.Rails.Image) chặn gửi webhook/Agent Bot tới mạng nội bộ. Để Chatwoot gửi tin tới DuyAI trong Docker"
-    Write-Host "  cần SAFE_FETCH_ALLOW_PRIVATE_NETWORK=true. Lưu ý: khi nhiều khách lạ tự đăng ký, nên dùng chế độ -CheDo public thay thế."
-    if ($KhongHoi -or (Confirm-Yes "Bật SAFE_FETCH_ALLOW_PRIVATE_NETWORK=true cho Chatwoot?")) {
-        if (-not $changed) { Copy-Item $cwEnvPath $copy }
-        Set-EnvValue $cwEnvPath "SAFE_FETCH_ALLOW_PRIVATE_NETWORK" "true"; $changed = $true
-    } else { Write-Note "Không bật: Chatwoot sẽ không gửi được tin tới DuyAI ở chế độ local." }
+if ($cwEnv["ENABLE_ACCOUNT_SIGNUP"] -ne "false") {
+    if (-not $changed) { Copy-Item $cwEnvPath $copy }
+    Set-EnvValue $cwEnvPath "ENABLE_ACCOUNT_SIGNUP" "false"; $changed = $true
+    Write-Note "Đã tắt đăng ký công khai (ENABLE_ACCOUNT_SIGNUP=false); tạo admin/user thủ công trong Chatwoot."
 }
-if ($cwEnv["ENABLE_ACCOUNT_SIGNUP"] -ne "true") {
-    if ($KhongHoi -or (Confirm-Yes "Cho phép khách tự đăng ký tài khoản (ENABLE_ACCOUNT_SIGNUP=true)?")) {
+$safeFetchOptIn = ($CheDo -eq "local" -and $ChoPhepSafeFetch)
+if ($safeFetchOptIn) {
+    Write-Host "  CẢNH BÁO OWNER OPT-IN: SAFE_FETCH_ALLOW_PRIVATE_NETWORK=true làm Chatwoot có thể gọi vào mạng nội bộ." -ForegroundColor Red
+    Write-Host "  Chỉ dùng cho môi trường local có kiểm soát. Không dùng cho hệ thống public hoặc nhiều khách lạ." -ForegroundColor Yellow
+    Write-Note "Bằng chứng phê duyệt của chủ sở hữu: lệnh chạy có -ChoPhepSafeFetch; -KhongHoi không tự bật SafeFetch."
+    if ($cwEnv["SAFE_FETCH_ALLOW_PRIVATE_NETWORK"] -ne "true") {
         if (-not $changed) { Copy-Item $cwEnvPath $copy }
-        Set-EnvValue $cwEnvPath "ENABLE_ACCOUNT_SIGNUP" "true"; $changed = $true
-        if (-not $cwEnv["SMTP_ADDRESS"]) { Write-Note "Chưa có SMTP: khách đăng ký sẽ không nhận email xác thực. Cấu hình SMTP_* trong $cwEnvPath." }
+        $evidenceDir = Join-Path $Script:Root "evidence"
+        if (-not (Test-Path $evidenceDir)) { New-Item -ItemType Directory -Force -Path $evidenceDir | Out-Null }
+        Add-Content -Path (Join-Path $evidenceDir "safefetch-owner-approval.txt") -Value ((Get-Date -Format "s") + " owner opt-in recorded: -ChoPhepSafeFetch mode=local") -Encoding UTF8
+        Set-EnvValue $cwEnvPath "SAFE_FETCH_ALLOW_PRIVATE_NETWORK" "true"; $changed = $true
+        Write-Note "Đã ghi owner approval vào evidence\safefetch-owner-approval.txt."
+        Write-Note "Đã bật SAFE_FETCH_ALLOW_PRIVATE_NETWORK=true theo owner opt-in."
+    } else { Write-Note "SAFE_FETCH_ALLOW_PRIVATE_NETWORK đã bật sẵn; giữ nguyên theo owner opt-in." }
+} else {
+    if ($ChoPhepSafeFetch -and $CheDo -ne "local") { Write-Note "-ChoPhepSafeFetch chỉ áp dụng cho chế độ local; chế độ public giữ bảo vệ SSRF của Chatwoot." }
+    if ($cwEnv["SAFE_FETCH_ALLOW_PRIVATE_NETWORK"] -eq "true") {
+        if (-not $changed) { Copy-Item $cwEnvPath $copy }
+        Set-EnvValue $cwEnvPath "SAFE_FETCH_ALLOW_PRIVATE_NETWORK" "false"; $changed = $true
+        Write-Note "Đã tắt SAFE_FETCH_ALLOW_PRIVATE_NETWORK vì lần chạy này không có owner opt-in -ChoPhepSafeFetch."
+    }
+    if ($CheDo -eq "local") {
+        Write-Note "SAFE_FETCH_ALLOW_PRIVATE_NETWORK đang tắt. Ở chế độ local, Chatwoot có thể không gửi webhook tới địa chỉ private; hãy dùng webhook HTTPS công khai được kiểm soát hoặc chạy lại với -ChoPhepSafeFetch sau khi chủ sở hữu duyệt."
     }
 }
 if ($changed) {
@@ -171,4 +233,10 @@ Write-Host "  1. Mở $PublicUrl  → đăng nhập bằng tài khoản Chatwoot
 Write-Host "     Luôn mở Chatwoot bằng $ChatwootPublicUrl (cùng tên máy) để tab Trợ lý AI tự đăng nhập."
 Write-Host "  2. Trang Thiết lập → bấm Kết nối → chọn kênh → tải kiến thức → thử → kích hoạt."
 Write-Host "  3. Trong Chatwoot, mở một hội thoại → tab 'Trợ lý AI'."
+Write-Host "  ENABLE_ACCOUNT_SIGNUP: đã tắt; không mở đăng ký công khai trong giai đoạn này (tạo admin/user thủ công)." -ForegroundColor Green
+if ($safeFetchOptIn) {
+    Write-Host "  SAFE_FETCH_ALLOW_PRIVATE_NETWORK: BẬT do owner opt-in -ChoPhepSafeFetch (chỉ local có kiểm soát)." -ForegroundColor Yellow
+} else {
+    Write-Host "  SAFE_FETCH_ALLOW_PRIVATE_NETWORK: TẮT; script không tự bật. Dùng webhook HTTPS công khai hoặc owner opt-in rõ ràng." -ForegroundColor Green
+}
 Write-Host "  Gỡ / quay lại trạng thái cũ: scripts\windows\03-rollback.ps1"

@@ -12,12 +12,14 @@
    2. **Sao lưu** (CSDL Chatwoot, cấu hình) vào `E:\duyai-backups\<thời-gian>`.
    3. Tạo `deploy\.env`: sinh khóa bí mật, mật khẩu CSDL riêng, hỏi email quản trị hệ thống và nhà cung cấp mô hình AI. **Chạy lại không đổi khóa đã có.**
    4. Tạo CSDL `duyai` + tài khoản `duyai_app` (không phải superuser) + `vector`, `unaccent`, `pg_trgm`. Không đụng CSDL Chatwoot.
-   5. Hỏi bật `SAFE_FETCH_ALLOW_PRIVATE_NETWORK=true` và `ENABLE_ACCOUNT_SIGNUP=true` cho Chatwoot (lưu bản `.env.truoc-duyai-*` trước khi sửa) rồi khởi động lại Chatwoot.
+   5. Giữ/tắt `ENABLE_ACCOUNT_SIGNUP` (không mở đăng ký công khai; tạo admin/user thủ công) và giữ `SAFE_FETCH_ALLOW_PRIVATE_NETWORK` tắt trừ khi chủ sở hữu truyền rõ `-ChoPhepSafeFetch` cho local có kiểm soát (lưu bản `.env.truoc-duyai-*` trước khi sửa) rồi khởi động lại Chatwoot.
    6. Dựng & chạy `duyai-api` (cổng 3100) + `duyai-worker`.
    7. Chờ `healthz`; 8. chạy `python -m duyai.cli check` (CSDL, Redis, Chatwoot, mô hình AI, embedding).
 3. Mở `http://127.0.0.1:3100` – **cùng tên máy với Chatwoot** (nếu mở Chatwoot bằng `127.0.0.1` thì mở DuyAI bằng `127.0.0.1`, không trộn với `localhost`) để tab Trợ lý AI tự đăng nhập.
 
-Tham số: `2-CAI-DAT.cmd -ChatwootDir D:\cw -Port 3200 -BackupRoot D:\backup -KhongHoi`.
+Tham số: `2-CAI-DAT.cmd -ChatwootDir D:\cw -Port 3200 -BackupRoot D:\backup -KhongHoi [-ChoPhepSafeFetch]`.
+
+Với `-KhongHoi`, phải chuẩn bị trước `deploy\.env`: `LLM_API_KEY` cho provider thật (`fake` chỉ là demo, không đạt nghiệm thu cuối), `DUYAI_SUPER_ADMIN_EMAILS`, và đường đăng nhập Chatwoot cho admin/user (`FRONTEND_URL` trong `.env` Chatwoot hoặc tham số `-ChatwootPublicUrl`). Ít nhất một email quản trị trong danh sách phải là administrator Chatwoot đã tạo thủ công. Script kiểm tra các đầu vào này **trước** sao lưu/thay đổi và dừng sớm nếu thiếu. `-KhongHoi` không bao giờ tự bật SafeFetch; SafeFetch chỉ bật khi có `-ChoPhepSafeFetch` (script in cảnh báo và ghi owner approval không chứa secret). Không có cờ này trong local, hãy dùng webhook HTTPS công khai được kiểm soát.
 
 ## Chạy thật cho nhiều khách (chế độ `public`)
 ```
@@ -60,7 +62,7 @@ Tham số: `2-CAI-DAT.cmd -ChatwootDir D:\cw -Port 3200 -BackupRoot D:\backup -K
 | Hiện tượng | Nguyên nhân thường gặp |
 |---|---|
 | Bấm Kết nối báo lỗi quyền | Tài khoản không phải Quản trị viên của tài khoản Chatwoot |
-| Khách nhắn mà AI không phản ứng, log Chatwoot có "blocked"/"private" | Chatwoot ≥ 4.14 chặn mạng nội bộ: bật `SAFE_FETCH_ALLOW_PRIVATE_NETWORK=true` (local) hoặc dùng `-CheDo public` |
+| Khách nhắn mà AI không phản ứng, log Chatwoot có "blocked"/"private" | Chatwoot ≥ 4.14 chặn mạng nội bộ: dùng `-CheDo public`/webhook HTTPS được kiểm soát, hoặc chủ sở hữu chạy local với owner opt-in `-ChoPhepSafeFetch` |
 | Tab Trợ lý AI luôn đòi đăng nhập | Mở Chatwoot và DuyAI bằng tên máy khác nhau (127.0.0.1 vs localhost) hoặc khác tên miền gốc mà chưa HTTPS + `SameSite=none` |
 | Tạo Dashboard App lỗi | Một số phiên bản yêu cầu URL HTTPS cho Dashboard App → dùng chế độ public/HTTPS |
 | Tài liệu "Lỗi" | Xem thông báo trong Kho kiến thức; ảnh mờ → chụp lại; PDF có mật khẩu → bỏ mật khẩu; bấm "Thử lại" |

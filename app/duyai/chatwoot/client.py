@@ -169,7 +169,10 @@ class ChatwootClient:
             if e.status == 404:
                 return None
             raise
-        return data or None
+        if not isinstance(data, dict):
+            return None
+        bot = data.get("agent_bot")
+        return bot if isinstance(bot, dict) and bot else None
 
     def list_dashboard_apps(self, account_id: int) -> list[dict[str, Any]]:
         return self._payload(self._req("GET", f"/api/v1/accounts/{account_id}/dashboard_apps")) or []
