@@ -45,6 +45,14 @@ def test_customer_facts_use_latest_value_for_each_label() -> None:
     assert all("Bắc Giang" not in value for _, value in facts)
 
 
+def test_prompt_requires_unknown_policy_handoff() -> None:
+    messages = pipeline.build_prompt(_cfg(), [], [], [], "", "Shop có thanh toán khi nhận hàng không?")
+
+    system = messages[0]["content"]
+    assert "chưa được ghi rõ" in system
+    assert "không suy đoán" in system
+
+
 def test_build_prompt_pins_explicit_name_and_location() -> None:
     history = [_msg("Tôi tên Nam, ở Bắc Giang.", mid=1)]
 
