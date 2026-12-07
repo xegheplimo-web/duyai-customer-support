@@ -75,7 +75,9 @@ def _on_message(tenant: dict[str, Any], ev: MessageEvent) -> dict[str, Any]:
 
     # Tin do chính bot gửi (hoặc ghi chú nội bộ): không bao giờ coi là tin đến mới
     if ev.direction == "out":
-        if ev.sender_type == "user" and not ev.private:
+        # Chatwoot gửi tin chào/template với sender_type=user nhưng sender_id rỗng;
+        # đó không phải nhân viên thật, không được bật tiếp quản.
+        if ev.sender_type == "user" and ev.sender_id is not None and not ev.private:
             _on_human_reply(tenant, ev)
         return {"stored": True, "direction": "out"}
     if ev.sender_type != "contact" or ev.private:

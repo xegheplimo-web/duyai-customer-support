@@ -141,6 +141,26 @@ def test_echo_bot_loop_detected(app_client, cw):
     assert last["outcome"] == "handoff" and "bot" in last["guard"]["reason"]
 
 
+def test_welcome_template_does_not_take_over_or_block_first_reply(app_client, cw):
+    """Tin chào tự động (template, sender_id rỗng) không được coi là nhân viên tiếp quản
+    và không được che tin nhắn đầu tiên của khách."""
+    api, t, inbox = setup_account(app_client, cw, 115, "welcome@shop.vn", kb_text=KB, mode="auto")
+    assert t is not None
+    contact = cw.add_contact(115, "Khách mới")
+    conv = cw.add_conversation(115, inbox, contact)
+    # Chatwoot gửi 2 tin template chào sau khi tạo hội thoại; sender_id rỗng.
+    for text in ("Give the team a way to reach you.", "Get notified by email"):
+        p = cw.message_payload(115, conv, content=text, kind="template", sender_type="user",
+                               sender_id=999)
+        p["sender"]["id"] = None
+        send_webhook(app_client, t, p)
+    assert api.get(f"/conversations/{conv}").json()["state"]["takeover"] is False
+    # Tin đầu tiên của khách phải được trả lời, dù template chào có created_at sau nó.
+    send_webhook(app_client, t, cw.message_payload(115, conv, content="Đệm hơi Intex 1m5 x 2m giá bao nhiêu?"))
+    run_jobs()
+    assert any("450.000" in r or "450,000" in r for r in cw.public_replies(115, conv))
+
+
 def test_resolved_conversation_resets_takeover(app_client, cw):
     api, t, inbox = setup_account(app_client, cw, 108, "res@shop.vn", kb_text=KB, mode="auto")
     contact = cw.add_contact(108, "K")

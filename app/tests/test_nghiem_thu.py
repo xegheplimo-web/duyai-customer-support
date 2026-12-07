@@ -5,6 +5,7 @@ Chạy:  pytest tests/test_nghiem_thu.py -v
 from __future__ import annotations
 
 import io
+import os
 
 from PIL import Image, ImageDraw, ImageFont
 from sqlalchemy import text
@@ -115,7 +116,10 @@ def test_02b_chi_dan_rieng_nam_trong_prompt(app_client, cw, fake_llm):
 def _price_image() -> bytes:
     img = Image.new("RGB", (1100, 420), "white")
     d = ImageDraw.Draw(img)
-    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 34)
+    font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+    if not os.path.exists(font_path):
+        font_path = "C:/Windows/Fonts/arial.ttf"
+    font = ImageFont.truetype(font_path, 34)
     lines = ["BẢNG GIÁ ĐỆM HƠI", "Đệm hơi Intex 1m5 x 2m - 450.000đ", "Đệm hơi Intex 1m8 x 2m - 520.000đ", "Bơm điện Bestway - 150.000đ"]
     for i, line in enumerate(lines):
         d.text((40, 30 + i * 90), line, fill="black", font=font)

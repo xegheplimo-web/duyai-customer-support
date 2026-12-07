@@ -481,7 +481,8 @@ def pending_batch(tenant_id: int, conversation_id: int) -> list[dict[str, Any]]:
     """Các tin nhắn của khách chưa được trả lời (sau tin công khai cuối cùng của cửa hàng)."""
     with tenant_conn(tenant_id) as c:
         last_out = c.execute(text("""SELECT max(created_at_cw) FROM messages WHERE tenant_id = :t AND conversation_id = :c
-                                     AND direction = 'out' AND private = false"""), {"t": tenant_id, "c": conversation_id}).scalar()
+                                     AND direction = 'out' AND private = false
+                                     AND NOT (sender_type = 'user' AND sender_id IS NULL)"""), {"t": tenant_id, "c": conversation_id}).scalar()
         items = rows(c, """SELECT * FROM messages WHERE tenant_id = :t AND conversation_id = :c AND direction = 'in' AND private = false
                            AND (CAST(:lo AS timestamptz) IS NULL OR created_at_cw > :lo)
                            ORDER BY created_at_cw, chatwoot_message_id""", t=tenant_id, c=conversation_id, lo=last_out)

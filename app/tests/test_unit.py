@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import io
+import os
 from datetime import datetime
 from decimal import Decimal
 from zoneinfo import ZoneInfo
@@ -74,8 +75,11 @@ def test_extractors_docx_xlsx_pdf_csv():
 
     from PIL import Image, ImageDraw, ImageFont
     img = Image.new("RGB", (900, 200), "white")
+    font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+    if not os.path.exists(font_path):
+        font_path = "C:/Windows/Fonts/arial.ttf"
     ImageDraw.Draw(img).text((20, 60), "Bơm điện Bestway - 150.000đ", fill="black",
-                             font=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 36))
+                             font=ImageFont.truetype(font_path, 36))
     b = io.BytesIO(); img.save(b, format="PDF")
     segs = extractors.extract(extractors.detect_kind("scan.pdf", b.getvalue()), b.getvalue())
     assert segs and segs[0].image is not None and "bản quét" in segs[0].source_ref   # PDF scan → đọc bằng ảnh
