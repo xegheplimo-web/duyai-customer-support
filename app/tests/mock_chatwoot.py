@@ -191,7 +191,7 @@ class MockChatwoot:
         if rest == "/agent_bots" and req.method == "POST":
             bid = next(self.ids)
             acc["bots"][bid] = {"id": bid, "name": body["name"], "outgoing_url": body["outgoing_url"], "account_id": aid,
-                                "access_token": f"bot-{aid}-{bid}"}
+                                "access_token": f"bot-{aid}-{bid}", "secret": f"bot-webhook-secret-{aid}-{bid}"}
             return j(acc["bots"][bid])
         mm = re.match(r"/agent_bots/(\d+)(/reset_access_token)?$", rest)
         if mm:

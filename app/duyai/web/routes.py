@@ -9,10 +9,9 @@ from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from .. import __version__, redis_client
+from .. import __version__
 from ..ai import inbound
 from ..config import get_settings
-from ..db import scalar, system_conn
 from .auth import COOKIE, base_path, current_session, destroy_session, login_with_chatwoot_cookie, login_with_password, \
     login_with_token, set_cookie, _signer
 
@@ -158,17 +157,4 @@ async def webhook(token: str, request: Request) -> JSONResponse:
 # ------------------------------------------------------------------ sức khỏe
 @router.get("/healthz")
 def healthz() -> JSONResponse:
-    checks: dict[str, Any] = {"version": __version__}
-    ok = True
-    try:
-        with system_conn() as c:
-            checks["db"] = bool(scalar(c, "SELECT 1"))
-            checks["jobs_queued"] = int(scalar(c, "SELECT count(*) FROM jobs WHERE status = 'queued'") or 0)
-            checks["jobs_failed_24h"] = int(scalar(c, "SELECT count(*) FROM jobs WHERE status = 'failed' AND updated_at > now() - interval '1 day'") or 0)
-    except Exception as e:  # noqa: BLE001
-        ok, checks["db"] = False, f"lỗi: {e}"
-    try:
-        checks["redis"] = bool(redis_client.get_redis().ping())
-    except Exception as e:  # noqa: BLE001
-        ok, checks["redis"] = False, f"lỗi: {e}"
-    return JSONResponse({"ok": ok, **checks}, status_code=200 if ok else 503)
+    return JSONResponse({"ok": True, "version": __version__})

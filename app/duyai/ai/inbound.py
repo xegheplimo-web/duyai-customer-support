@@ -13,6 +13,7 @@ from ..chatwoot.events import ConversationEvent, MessageEvent, parse
 from ..config import get_settings
 from ..db import row, tenant_conn
 from ..jobs.queue import enqueue
+from ..security import verify_hmac_signature
 from .pipeline import effective_mode, get_contact_settings, get_conv_state, upsert_conv_state
 from .config_schema import effective_for_contact
 
@@ -29,6 +30,15 @@ def handle(token: str, raw_body: bytes, headers: dict[str, str]) -> dict[str, An
     tenant = tenants.get_by_webhook_token(token)
     if not tenant:
         raise WebhookRejected(404, "not found")
+    secret = tenants.webhook_secret(tenant)
+    if not secret:
+        log.warning("Từ chối webhook vì tài khoản #%s chưa có secret ký webhook", tenant["id"])
+        raise WebhookRejected(403, "webhook secret missing")
+    timestamp = headers.get("x-chatwoot-timestamp")
+    signature = headers.get("x-chatwoot-signature")
+    if not verify_hmac_signature(secret, raw_body, signature, timestamp):
+        log.warning("Từ chối webhook có chữ ký không hợp lệ cho tài khoản #%s", tenant["id"])
+        raise WebhookRejected(401, "invalid webhook signature")
     try:
         payload = json.loads(raw_body or b"{}")
     except json.JSONDecodeError as e:

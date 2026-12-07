@@ -20,7 +20,7 @@ services:
       chatwoot:
         aliases: [duyai.internal]   # Chatwoot gửi tin tới http://duyai.internal:8000
     ports:
-      - "${DUYAI_PORT:-3100}:8000"
+      - "127.0.0.1:${DUYAI_PORT:-3100}:8000"
     command: ["sh", "-c", "python -m duyai.cli migrate && python -m duyai.cli serve"]
 
   duyai-worker:

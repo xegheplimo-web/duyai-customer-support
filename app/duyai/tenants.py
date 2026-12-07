@@ -50,7 +50,8 @@ def ensure(account_id: int, name: str = "", template: str = "support") -> dict[s
 
 def update(tenant_id: int, **fields: Any) -> None:
     allowed = {"name", "status", "agent_bot_id", "bot_token_enc", "dashboard_app_id", "plan_code",
-               "provider_key_enc", "auto_paused_reason", "auto_paused_at", "webhook_token", "inbox_ids"}
+               "provider_key_enc", "auto_paused_reason", "auto_paused_at", "webhook_token", "inbox_ids",
+               "webhook_secret_enc"}
     sets = {k: v for k, v in fields.items() if k in allowed}
     if not sets:
         return
@@ -68,6 +69,14 @@ def set_bot_token(tenant_id: int, token: str | None) -> None:
 
 def bot_token(tenant: dict[str, Any]) -> str | None:
     return decrypt(tenant.get("bot_token_enc"))
+
+
+def set_webhook_secret(tenant_id: int, secret: str | None) -> None:
+    update(tenant_id, webhook_secret_enc=encrypt(secret) if secret else None)
+
+
+def webhook_secret(tenant: dict[str, Any]) -> str | None:
+    return decrypt(tenant.get("webhook_secret_enc"))
 
 
 def provider_key(tenant: dict[str, Any]) -> str | None:
