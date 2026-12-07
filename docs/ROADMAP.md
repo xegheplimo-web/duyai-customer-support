@@ -8,7 +8,7 @@ GitHub Issues là nguồn theo dõi tiến độ chính thức. File này là b�
 |---|---|---|---|
 | P0-01 | Production Deployment: HTTPS, domain, SMTP, vận hành | BLOCKED | `evidence/P0-01-production-blocked.md` |
 | P0-02 | Security & Disaster Recovery: secret, backup, restore | PASS nội bộ | `evidence/P0-02-security-dr.md` |
-| P0-03 | Automated Quality Gate: test, lint, clean build, E2E, quality | PASS nội bộ; AI Quality CI NOT RUN | 81 test; live 43/43; `e2e-mock` PASS `47763286167`; `evidence/P0-03-quality-gate.md` |
+| P0-03 | Automated Quality Gate: test, lint, clean build, E2E, quality | PASS nội bộ; AI Quality CI NOT RUN | 82 test; live 43/43 trên KB test, 42/43 trên KB production (thiếu 99×190), 0 critical; `e2e-mock` PASS `47769150543` |
 
 ## AI — Chất lượng AI trong phạm vi P0-03
 
@@ -16,7 +16,7 @@ GitHub Issues là nguồn theo dõi tiến độ chính thức. File này là b�
 |---|---|---|---|
 | AI-01 | Root Cause Analysis lỗi hội thoại hiện tại | READY_FOR_REVIEW | 5 case CONFIRMED; PR #10; commit `bb2cb27` |
 | AI-02 | Pydantic AI Integration POC | DEFER | Chưa có bằng chứng framework là nguyên nhân; chỉ POC sau AI-03 |
-| AI-03 | Conversation Memory & Context nhiều lượt | READY_FOR_REVIEW | PR #12; 9 test hồi quy; live 43/43, 0 critical fail |
+| AI-03 | Conversation Memory & Context nhiều lượt | READY_FOR_REVIEW | PR #12; 10 test hồi quy; live 43/43 KB test, 42/43 KB production (thiếu 99×190), 0 critical fail |
 | AI-04 | Conversation Quality Benchmark | READY_FOR_REVIEW | PR #11; 53 case; live 43/43; 10 test runner |
 | AI-05 | Playground UI Fix | CLOSED — không tái hiện defect | Chromium desktop + 390×844; Issue #9 |
 
