@@ -46,7 +46,7 @@ app/                 Mã nguồn dịch vụ (Python/FastAPI) + Dockerfile + ki�
   duyai/billing/     Gói, hạn mức, chặn chi phí bất thường
   duyai/web/         Giao diện tiếng Việt + API + tab "Trợ lý AI" trong Chatwoot
   duyai/migrations/  Lược đồ CSDL + Row-Level Security
-  tests/             62 kiểm thử tự động + kịch bản trình duyệt + mock Chatwoot
+  tests/             81 kiểm thử tự động + kịch bản E2E Playwright + mock Chatwoot
 deploy/              docker-compose.duyai.yml, .env.example
 scripts/windows/     Kiểm tra, sao lưu, cài đặt, rollback, cập nhật (PowerShell)
 docs/                Tài liệu tiếng Việt
@@ -55,10 +55,11 @@ evidence/            Kết quả kiểm thử, ảnh chụp giao diện
 
 ## Đã kiểm chứng / chưa kiểm chứng
 
-- ✅ **62/62 kiểm thử tự động** đạt trên PostgreSQL 16 + pgvector, Redis thật, Chatwoot giả lập và model fake/hash; JUnit tại `evidence/P0-03b-junit.xml`.
-- ✅ **50/50 tình huống chất lượng AI** đạt qua playground/API thật với model OpenRouter-compatible; 40/40 case thường, 0 critical fail — `evidence/ai-quality-report.json`.
+- ✅ **81/81 kiểm thử tự động** đạt trên PostgreSQL 16 + pgvector, Redis thật, Chatwoot giả lập và model fake/hash.
+- ✅ **53 tình huống chất lượng AI**: 43/43 case thường đạt, 0 critical fail, `passed=true` — `evidence/p2-live-final3.json`.
 - ✅ Backup/restore thật: Chatwoot 2 accounts / 6 conversations / 40 messages; DuyAI 2 tenants / 8 products / 9 ai_replies; Redis RDB; Rails login 200.
 - ✅ Chạy thật dịch vụ + worker, đi hết quy trình bằng trình duyệt Chromium, 17 ảnh chụp, **không có lỗi JavaScript**.
+- ✅ **E2E Playwright tự động trong GitHub Actions** (`e2e-mock`, run `47765334501`) trên desktop + mobile 390×844.
 - ⚠️ **P0-01 production chưa hoàn tất**: Cloudflare token không hợp lệ, subdomain chưa có A record, `duyai.app` đang là site khác, chưa có SMTP. Không được coi bản nội bộ là production.
-- ⚠️ **E2E Playwright chưa tự động trong CI**; mới chạy thủ công. GitHub Actions sẽ ghi rõ NOT RUN nếu thiếu secret/môi trường.
+- ⚠️ **AI Quality với model thật trong CI vẫn NOT RUN**: job cần secret/phiên DuyAI; local đã chạy thật 53 case.
 - ⚠️ Repo mới được làm sạch lịch sử Git trước khi push; bundle lịch sử cũ có secret không được đưa lên GitHub. Xem `docs/SECURITY.md`.
