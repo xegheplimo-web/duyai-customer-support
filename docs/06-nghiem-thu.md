@@ -1,6 +1,9 @@
 # Nghiệm thu (mục 18) – bằng chứng thực tế
 
-Kết quả đầy đủ: [`evidence/ket-qua-kiem-thu.txt`](../evidence/ket-qua-kiem-thu.txt) – **40/40 kiểm thử đạt**.
+> **Cập nhật 2026-12-07:** đã kiểm chứng lại trên môi trường thật: Chatwoot CE `v4.20.3-ce`, DuyAI API + worker, PostgreSQL 16 + pgvector, Redis 7, Docker image `duyai/customer-support:1.0.0`, mô hình OpenRouter thật; **44/44 test pass**, E2E qua Chatwoot thật, tab “Trợ lý AI” hoạt động, mobile 390×844 không tràn, backup/restore DB và restart recovery đạt. Bằng chứng chi tiết: [`evidence/G4-G8-verification.md`](../evidence/G4-G8-verification.md). Các mục “chưa kiểm chứng” bên dưới là trạng thái lịch sử của bản đóng gói ban đầu.
+
+Kết quả đầy đủ: [`evidence/ket-qua-kiem-thu.txt`](../evidence/ket-qua-kiem-thu.txt) – **40/40 kiểm thử đạt** (bản gốc); bổ sung **4 test hồi quy** → **44/44** trên môi trường thật.
+
 Kiểm thử trình duyệt: [`evidence/kiem-thu-trinh-duyet.txt`](../evidence/kiem-thu-trinh-duyet.txt) + 17 ảnh trong [`evidence/screenshots/`](../evidence/screenshots/) – **không có lỗi JavaScript**.
 
 ## Môi trường kiểm thử
