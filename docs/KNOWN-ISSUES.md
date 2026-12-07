@@ -4,7 +4,7 @@ Cập nhật: 2026-12-07.
 
 | ID | Vấn đề | Mức độ | Trạng thái / hành động |
 |---|---|---|---|
-| P0-01 | Chưa có production domain/HTTPS/SMTP; Cloudflare token không hợp lệ; subdomain chưa có A record | Blocker | Chờ chủ sở hữu cấp token/DNS/SMTP; xem `evidence/P0-01-production-blocked.md` |
+| P0-01 | Production domain/HTTPS đã mở cho `chat.duyai.app` và `ai.duyai.app`; còn thiếu SMTP production và Cloudflare Access | Partial | Xem `docs/DEPLOYMENT.md`; không thay đổi apex `duyai.app` |
 | CI-E2E | Playwright E2E đã chạy tự động trong GitHub Actions bằng mock Chatwoot | Đã xử lý | `e2e-mock` PASS `47772200001`; vẫn cần một làn Chatwoot thật khi có môi trường |
 | CI-AI | Quality gate AI cần API key/ngân sách trong CI | Cao | Nếu thiếu secret phải ghi NOT RUN; local 53 case: 42/43 trên KB production (thiếu 99×190), 43/43 trên KB test |
 | BACKUP-01 | Backup chưa mã hóa offsite; retention tự động chưa có | Trung bình | Backup local ACL; cần mã hóa trước khi đưa ra ngoài máy |

@@ -10,7 +10,7 @@ Baseline GitHub: tag `baseline-p0-20261207`, commit `290e142` (sau khi làm sạ
 | P0-02 backup/restore | PASS nội bộ | `evidence/P0-02-security-dr.md`; backup `20261207-104548` |
 | P0-03 test/lint/clean build | PASS nội bộ | **82 passed**; `evidence/P0-03b-junit.xml` (lần chạy cũ) |
 | P0-03 quality 53 case | PASS nội bộ (P1+P2) | 43/43 normal, 0 critical fail; `evidence/p2-live-final3.json` |
-| P0-01 production | BLOCKED | Thiếu Cloudflare token/DNS/SMTP; xem `evidence/P0-01-production-blocked.md` |
+| P0-01 production | PARTIAL | `chat.duyai.app` + `ai.duyai.app` đã HTTPS qua Cloudflare Tunnel; còn SMTP production và Cloudflare Access; xem `docs/DEPLOYMENT.md` |
 | GitHub Issues | DONE | #2–#9: P0-01..03, AI-01..05; https://github.com/xegheplimo-web/duyai-customer-support/issues |
 | GitHub Actions | PASS (E2E mock; AI Quality skipped) | run `47772200001`: `e2e-mock` PASS 2m33s; quality/integration/security/build PASS |
 | Branch protection | ON | PR bắt buộc; 5 required checks (quality/integration/security/build/e2e-mock); strict; no force push/delete; conversation resolution; review count 0 vì repo solo, owner duyệt thủ công |

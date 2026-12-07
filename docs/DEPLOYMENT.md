@@ -26,17 +26,37 @@ powershell -NoProfile -ExecutionPolicy Bypass `
 
 Task Scheduler `DuyAI-Daily-Backup` chạy 02:00; kiểm tra `LastTaskResult=0` và manifest có `chatwoot-redis.rdb`.
 
-## Production — chưa triển khai
+## Production — đã mở một phần (2026-12-07)
 
-Điều kiện bắt buộc:
+Đã tạo Cloudflare Tunnel `duyai-customer-support`
+(`b9018178-f6ce-475e-a7e8-059e17d6dd4f`) và cấu hình ingress:
 
-- Cloudflare token có quyền DNS + Tunnel cho `duyai.app`, hoặc chủ sở hữu tạo DNS.
-- Subdomain đã xác nhận: `chat.duyai.app`, `ai.duyai.app`, `worker.duyai.app` (hoặc tên khác).
-- SMTP production cho email mời/khôi phục.
-- HTTPS công khai, không dùng quick tunnel làm địa chỉ chính thức.
-- Healthcheck, log, backup offsite mã hóa và quy trình rollback.
+| Hostname | Origin | Trạng thái |
+|---|---|---|
+| `chat.duyai.app` | `http://localhost:3000` (Chatwoot) | HTTPS 200, login Chatwoot |
+| `ai.duyai.app` | `http://localhost:3100` (DuyAI API) | HTTPS 200, `/healthz` OK, trang đăng nhập DuyAI |
 
-Không tự ý mở đăng ký công khai, không deploy production khi chưa có phê duyệt của chủ sở hữu.
+- DNS: CNAME proxied cho `chat` và `ai` trỏ tunnel; **không thay đổi apex
+  `duyai.app`**, site shopping hiện có vẫn nguyên.
+- Chatwoot `FRONTEND_URL=https://chat.duyai.app`; DuyAI
+  `DUYAI_PUBLIC_URL`/`DUYAI_WEBHOOK_BASE_URL=https://ai.duyai.app`,
+  `CHATWOOT_PUBLIC_URL=https://chat.duyai.app`, cookie `Secure`.
+- Agent bot webhook của cả 2 account đã trỏ về
+  `https://ai.duyai.app/webhooks/chatwoot/...`.
+- Tunnel chạy qua startup script người dùng
+  `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\DuyAI-Cloudflare-Tunnel.vbs`;
+  token lưu ngoài repo tại `%LOCALAPPDATA%\hermes\secrets\duyai-tunnel.token`.
+- `worker.duyai.app` **không mở** vì worker không có HTTP endpoint; worker vẫn
+  chạy nội bộ trong compose.
+
+### Còn chặn production
+
+- **SMTP production** cho email mời/khôi phục mật khẩu: chưa có. Không bật
+  `ENABLE_ACCOUNT_SIGNUP`.
+- Chưa cấu hình Cloudflare Access cho dashboard quản trị; hiện chỉ dựa vào
+  đăng nhập ứng dụng.
+- Healthcheck/backup offsite/rollback production vẫn cần nghiệm thu vận hành.
+
 
 ## Rollback
 
