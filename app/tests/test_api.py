@@ -46,6 +46,9 @@ def test_pages_render(app_client, cw):
     for page in ("setup", "knowledge", "settings", "contacts", "playground", "logs", "plan"):
         r = app_client.get(f"/a/102/{page}")
         assert r.status_code == 200 and 'meta name="csrf"' in r.text, page
+    settings = app_client.get("/a/102/settings")
+    assert "btnNlMic" in settings.text and "Nhập bằng giọng nói" in settings.text
+    assert "webkitSpeechRecognition" in app_client.get("/static/app.js").text
     assert app_client.get("/a/999/setup").status_code == 403
     assert app_client.get("/panel").status_code == 200
     assert app_client.get("/healthz").json()["ok"] is True
