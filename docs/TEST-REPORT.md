@@ -14,15 +14,15 @@ Baseline commit: `290e142` (sau khi làm sạch lịch sử Git).
 | Bảo mật | 12 test P0 security pass; gitleaks lịch sử 0 finding | `evidence/P0-02-security-dr.md` |
 | Chatwoot thật | Rails login 200; 3 hội thoại; backup restore 2/6/40 | `evidence/P0-02-security-dr.md` |
 | Docker image | `duyai/customer-support:1.0.0` build + healthz `{ok:true...}` | log phiên |
-| GitHub Actions run `47749063865` | **quality PASS; integration PASS; security PASS; build PASS; e2e SKIPPED** | https://github.com/xegheplimo-web/duyai-customer-support/actions/runs/47749063865 |
+| GitHub Actions run `47749847352` | **quality PASS; integration PASS; security PASS; build PASS; e2e SKIPPED; ai-quality SKIPPED** | https://github.com/xegheplimo-web/duyai-customer-support/actions/runs/47749847352 |
 | CI pytest artifact | **62 tests, 0 failures, 0 errors, 0 skipped** | artifact `pytest-evidence/ci-junit.xml` của run trên |
 
 ## Chưa chạy / chưa xác nhận
 
-- **E2E Playwright**: job `e2e` hiện là manual gate (`workflow_dispatch`) và chưa có Chatwoot host/secret trong CI; trạng thái **NOT RUN**, không phải PASS. Kịch bản local `app/tests/e2e/ui_walkthrough.py` đã chạy thủ công trước đó.
-- **AI quality với model thật trên CI**: local đã chạy thật qua OpenRouter-compatible provider; CI cần secret và ngân sách, nếu thiếu phải ghi **NOT RUN**, không được báo PASS.
+- **E2E Playwright**: job `e2e` hiện là manual gate (`workflow_dispatch` + `E2E_ENABLED`) và chưa có Chatwoot host/secret trong CI; trạng thái **NOT RUN**, không phải PASS. Kịch bản local `app/tests/e2e/ui_walkthrough.py` đã chạy thủ công trước đó.
+- **AI quality với model thật trên CI**: job `ai-quality` là manual gate (`AI_QUALITY_ENABLED`); chưa cấu hình secret/phiên DuyAI; trạng thái **NOT RUN**. Local đã chạy thật 50/50 qua OpenRouter-compatible provider; không báo PASS cho CI.
 - **Chatwoot thật + domain production**: chưa có DNS/HTTPS/SMTP; xem `docs/KNOWN-ISSUES.md`.
-- **AI-01**: đang chạy điều tra trên branch `issue/ai-01-root-cause`; chưa có kết quả để nghiệm thu.
+- **AI-01**: đã có báo cáo root cause (`bb2cb27`, PR #10); trạng thái READY_FOR_REVIEW; chưa merge và chưa sửa AI Engine.
 
 ## Lệnh tái lập trên máy dev
 
