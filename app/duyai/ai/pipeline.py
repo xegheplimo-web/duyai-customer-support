@@ -39,7 +39,11 @@ COMPLAINT_WORDS = ["lua dao", "buc minh", "that vong", "te qua", "qua te", "khie
                    "lam an kieu gi", "toi se kien", "den bu", "boi thuong", "phan nan"]
 ORDER_CHANGE_WORDS = ["huy don", "doi dia chi", "thay doi dia chi", "hoan tien", "doi don", "sua don"]
 AMBIGUOUS_REFERENT_PHRASES = ["cai do", "cai nay", "cai kia", "san pham nay", "san pham do", "loai do", "loai nay",
-                              "mau nay", "mau do", "con nay", "con do"]
+                              "mau nay", "mau do", "con nay", "con do",
+                              "this one", "that one", "these ones", "those ones", "this product", "that product"]
+# Giới hạn an toàn khi quét catalog để khớp đại từ: tối đa 5000 dòng; catalog lớn hơn cần truy vấn
+# theo mục tiêu thay vì ngầm coi các dòng đầu là toàn bộ sản phẩm.
+PRODUCT_CATALOG_MATCH_LIMIT = 5000
 FALLBACK_REPLY = "Dạ em xin phép kiểm tra lại thông tin chính xác và phản hồi {address} ngay ạ."
 LENGTH_GUIDE = {"short": "Trả lời ngắn gọn 1-3 câu.", "medium": "Trả lời vừa đủ, tối đa 5-6 câu.",
                 "long": "Có thể trả lời chi tiết, chia ý rõ ràng."}
@@ -340,7 +344,8 @@ def _known_product_catalog(tenant_id: int) -> list[dict[str, Any]]:
                           FROM products p JOIN documents d ON d.id = p.source_document_id
                           WHERE p.tenant_id = :t AND d.enabled AND d.status = 'ready'
                             AND p.status IN ('active','needs_review','conflict')
-                          ORDER BY p.id LIMIT 1000""", t=tenant_id)
+                          ORDER BY p.id LIMIT :catalog_limit""",
+                  t=tenant_id, catalog_limit=PRODUCT_CATALOG_MATCH_LIMIT)
 
 
 def _matching_known_products(products: list[dict[str, Any]], text: str) -> dict[int, dict[str, Any]]:
@@ -367,6 +372,8 @@ def _referent_needs_clarification(tenant_id: int, question: str, history: list[d
     if has_attachments or not _contains_ambiguous_referent(question):
         return False
     products = _known_product_catalog(tenant_id)
+    if not products:
+        return False
     contexts = [_strip_ambiguous_referents(question)]
     contexts.extend(str(m.get("content") or "") for m in reversed(_exclude_batch(history, batch)) if m.get("content"))
     for context_text in contexts:
@@ -376,7 +383,10 @@ def _referent_needs_clarification(tenant_id: int, question: str, history: list[d
     return True
 
 
-def _referent_clarification_reply(eff: dict[str, Any]) -> str:
+def _referent_clarification_reply(eff: dict[str, Any], question: str) -> str:
+    language = eff.get("language") or "auto"
+    if language == "en" or (language == "auto" and _language_hint(question) == "en"):
+        return "Could you please tell me which product you mean? I will check it for you right away."
     address = eff.get("address_as") or "anh/chị"
     self_pronoun = eff.get("self_pronoun") or "em"
     self_cap = self_pronoun[:1].upper() + self_pronoun[1:]
@@ -480,7 +490,7 @@ def generate(tenant: dict[str, Any], *, conversation_id: int | None, contact_id:
     if not pre_reason:
         # 10. Tạo câu trả lời
         if needs_referent_clarification:
-            reply = _referent_clarification_reply(eff)
+            reply = _referent_clarification_reply(eff, question)
             lg.add(10, "Tạo câu trả lời", True, "Hỏi làm rõ sản phẩm trước khi trả lời")
         else:
             hist_for_prompt = _exclude_batch(hist, batch)

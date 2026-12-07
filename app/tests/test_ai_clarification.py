@@ -1,6 +1,7 @@
 """Hành vi hỏi làm rõ khi khách dùng đại từ mơ hồ chưa có ngữ cảnh."""
 from __future__ import annotations
 
+from duyai.ai import pipeline
 from duyai.db import rows, tenant_conn
 
 from .conftest import run_jobs, send_webhook, setup_account
@@ -95,3 +96,53 @@ def test_handoff_keyword_wins_over_ambiguous_referent_clarification(app_client, 
     assert api.get(f"/conversations/{conv}").json()["state"]["takeover"] is True
     with tenant_conn(t["id"]) as c:
         assert rows(c, "SELECT outcome FROM ai_replies WHERE conversation_id = :c", c=conv)[0]["outcome"] == "handoff"
+
+
+def test_service_only_empty_catalog_does_not_ask_product_clarification(app_client, cw, fake_llm, monkeypatch):
+    api, t, inbox = setup_account(app_client, cw, 124, "service-only@shop.vn", kb_text=KB, mode="auto")
+    fake_llm.hallucinate = True
+    monkeypatch.setattr(pipeline, "_known_product_catalog", lambda tenant_id: [])
+    question = "Cái đó giá bao nhiêu?"
+
+    assert pipeline._referent_needs_clarification(t["id"], question, [], [{"content": question}], False) is False
+
+    contact = cw.add_contact(124, "Khách của shop dịch vụ")
+    conv = cw.add_conversation(124, inbox, contact)
+    send_webhook(app_client, t, cw.message_payload(124, conv, content=question))
+    run_jobs()
+
+    replies = cw.public_replies(124, conv)
+    assert len(replies) == 1
+    low = replies[0].casefold()
+    assert "sản phẩm nào" not in low
+    assert "which product" not in low
+
+
+def test_english_ambiguous_referent_asks_english_product_clarification(app_client, cw, fake_llm):
+    api, t, inbox = setup_account(app_client, cw, 125, "english@shop.vn", kb_text=KB, mode="auto")
+    fake_llm.hallucinate = True  # câu làm rõ phải được tạo deterministic, không do mô hình tự chọn
+    contact = cw.add_contact(125, "English customer")
+    conv = cw.add_conversation(125, inbox, contact)
+
+    send_webhook(app_client, t, cw.message_payload(125, conv, content="How much is this one?"))
+    run_jobs()
+
+    replies = cw.public_replies(125, conv)
+    assert len(replies) == 1
+    reply = replies[0]
+    low = reply.casefold()
+    assert "which product" in low
+    assert "sản phẩm nào" not in low
+    assert "intex" not in low
+    assert "staff" not in low and "human" not in low and "chuyển cho nhân viên" not in low
+    assert "450" not in reply and "520" not in reply and "999" not in reply
+    assert cw.accounts[125]["conversations"][conv]["status"] == "pending"
+    assert api.get(f"/conversations/{conv}").json()["state"]["takeover"] is False
+
+
+def test_configured_english_clarification_reply_even_for_vietnamese_question():
+    reply = pipeline._referent_clarification_reply({"language": "en"}, "Cái đó giá bao nhiêu?")
+    low = reply.casefold()
+    assert "which product" in low
+    assert "sản phẩm nào" not in low
+    assert "450" not in reply and "520" not in reply and "999" not in reply
