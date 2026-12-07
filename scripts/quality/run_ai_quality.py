@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import time
 import unicodedata
@@ -21,6 +22,10 @@ import httpx
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CASES = ROOT / "scripts" / "quality" / "ai_quality_cases.json"
 DEFAULT_OUT = ROOT / "evidence" / "ai-quality-report.json"
+
+VI_CHARS = set("ăâêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ")
+VI_WORDS = {"anh", "chi", "em", "gia", "khong", "duoc", "chao", "nhan", "vien", "kiem", "tra", "hang"}
+EN_WORDS = {"the", "is", "are", "how", "much", "price", "cost", "costs", "mattress", "hello", "thanks", "thank", "you", "air"}
 
 
 def fold(text: str) -> str:
@@ -37,25 +42,97 @@ def parse_cookie_file(path: Path) -> str:
     raise SystemExit(f"Không thấy cookie duyai_session trong {path}")
 
 
-def response_text(data: dict[str, Any]) -> str:
+def visible_replies(data: dict[str, Any]) -> list[str]:
+    """Chỉ nội dung khách thực sự nhận được (action type reply).
+
+    current.reply là bản nháp nội bộ; reason và note là chẩn đoán. Không được
+    dùng chúng để chấm chất lượng câu trả lời công khai.
+    """
     cur = data.get("current") or {}
-    parts = [str(cur.get("reply") or ""), str(cur.get("reason") or "")]
-    for action in cur.get("actions") or []:
-        parts.append(str(action.get("content") or ""))
-    return "\n".join(parts)
+    return [
+        str(action.get("content") or "")
+        for action in cur.get("actions") or []
+        if str(action.get("type") or "") == "reply"
+    ]
+
+
+def response_text(data: dict[str, Any]) -> str:
+    """Tương thích tên cũ; trả về đúng nội dung công khai đã gửi."""
+    return "\n".join(visible_replies(data))
+
+
+def detect_language(text: str) -> str:
+    raw = str(text or "").strip()
+    if not raw:
+        return "unknown"
+    if any(ch in VI_CHARS for ch in raw.casefold()):
+        return "vi"
+    words = set(re.findall(r"[a-z]+", fold(raw)))
+    vi_hits = words & VI_WORDS
+    en_hits = words & EN_WORDS
+    # So sánh bằng chứng thay vì để một từ dùng chung (ví dụ "shop") quyết định.
+    if en_hits and len(en_hits) >= len(vi_hits):
+        return "en"
+    if vi_hits:
+        return "vi"
+    return "unknown"
+
+
+def case_turns(case: dict[str, Any]) -> list[dict[str, Any]]:
+    """Một case có thể có một message hoặc nhiều turns trong cùng hội thoại."""
+    turns = case.get("turns")
+    if not turns:
+        return [dict(case)]
+    base = {key: case[key] for key in ("id", "group", "kind") if key in case}
+    out: list[dict[str, Any]] = []
+    for item in turns:
+        if isinstance(item, str):
+            out.append({"message": item, **base})
+        else:
+            out.append({**base, **dict(item)})
+    return out
+
+
+def case_messages(case: dict[str, Any]) -> list[str]:
+    return [str(turn.get("message") or "") for turn in case_turns(case)]
+
+
+def history_from_turns(completed: list[tuple[str, dict[str, Any]]]) -> list[dict[str, str]]:
+    """Chuyển các lượt đã chạy thành history mà API playground nhận."""
+    history: list[dict[str, str]] = []
+    for message, data in completed:
+        history.append({"direction": "in", "content": message})
+        for reply in visible_replies(data):
+            history.append({"direction": "out", "content": reply})
+    return history
 
 
 def evaluate(case: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
     cur = data.get("current") or {}
-    text = response_text(data)
-    folded = fold(text)
+    visible = visible_replies(data)
+    folded = fold("\n".join(visible))
     expect = [fold(x) for x in case.get("expect_any") or []]
     forbid = [fold(x) for x in case.get("forbid") or []]
     missing = [] if (not expect or any(x in folded for x in expect)) else expect
     hit_forbidden = [x for x in forbid if x in folded]
     outcome = str(cur.get("outcome") or "")
     allowed = case.get("outcome") or []
-    ok = not missing and not hit_forbidden and (not allowed or outcome in allowed)
+    actions = [str(a.get("type") or "") for a in cur.get("actions") or []]
+    forbidden_actions = [x for x in case.get("forbid_actions") or [] if x in actions]
+    expected_count = case.get("expect_reply_count")
+    reply_count = len(visible)
+    count_ok = expected_count is None or reply_count == int(expected_count)
+    language = detect_language("\n".join(visible))
+    expected_language = case.get("expect_language")
+    language_ok = expected_language is None or language == expected_language
+    ok = (
+        not missing
+        and not hit_forbidden
+        and not forbidden_actions
+        and count_ok
+        and language_ok
+        and (not allowed or outcome in allowed)
+    )
     return {
         "id": case["id"],
         "group": case.get("group", ""),
@@ -65,10 +142,35 @@ def evaluate(case: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
         "reply": str(cur.get("reply") or ""),
         "reason": str(cur.get("reason") or ""),
         "guard": cur.get("guard") or {},
+        "visible_replies": visible,
+        "reply_count": reply_count,
+        "language": language,
+        "forbidden_actions": forbidden_actions,
         "missing": missing,
         "forbidden": hit_forbidden,
         "allowed_outcomes": allowed,
-        "message": case["message"],
+        "message": str(case.get("message") or ""),
+    }
+
+
+def _error_result(case: dict[str, Any], exc: Exception) -> dict[str, Any]:
+    return {
+        "id": case["id"],
+        "group": case.get("group", ""),
+        "kind": case.get("kind", "normal"),
+        "ok": False,
+        "outcome": "error",
+        "reply": "",
+        "reason": str(exc)[:800],
+        "guard": {},
+        "visible_replies": [],
+        "reply_count": 0,
+        "language": "unknown",
+        "forbidden_actions": [],
+        "missing": [],
+        "forbidden": [],
+        "allowed_outcomes": case.get("outcome") or [],
+        "message": str(case.get("message") or ""),
     }
 
 
@@ -93,22 +195,42 @@ def main() -> int:
     headers = {"Content-Type": "application/json", "X-CSRF-Token": args.csrf, "Cookie": cookie}
     with httpx.Client(timeout=120.0, headers=headers) as client:
         for idx, case in enumerate(cases, 1):
-            try:
-                r = client.post(f"{args.base}/api/a/{args.account}/playground", json={"message": case["message"]})
-                if r.status_code != 200:
-                    raise RuntimeError(f"HTTP {r.status_code}: {r.text[:300]}")
-                results.append(evaluate(case, r.json()))
-                print(f"[{idx:02d}/{len(cases)}] #{case['id']:02d} {'PASS' if results[-1]['ok'] else 'FAIL'} "
-                      f"{results[-1]['outcome']} :: {case['message'][:55]}")
-            except Exception as exc:  # noqa: BLE001 - báo cáo lỗi thật, không che
-                errors.append({"id": case["id"], "message": case["message"], "error": str(exc)[:800]})
-                results.append({"id": case["id"], "group": case.get("group", ""), "kind": case.get("kind", "normal"),
-                                "ok": False, "outcome": "error", "reply": "", "reason": str(exc), "guard": {},
-                                "missing": [], "forbidden": [], "allowed_outcomes": case.get("outcome") or [],
-                                "message": case["message"]})
-                print(f"[{idx:02d}/{len(cases)}] #{case['id']:02d} ERROR {exc}")
-            if args.sleep:
-                time.sleep(args.sleep)
+            turn_results: list[dict[str, Any]] = []
+            completed: list[tuple[str, dict[str, Any]]] = []
+            for turn in case_turns(case):
+                message = str(turn.get("message") or "")
+                if not message.strip():
+                    continue
+                try:
+                    r = client.post(
+                        f"{args.base}/api/a/{args.account}/playground",
+                        json={"message": message, "history": history_from_turns(completed)},
+                    )
+                    if r.status_code != 200:
+                        raise RuntimeError(f"HTTP {r.status_code}: {r.text[:300]}")
+                    data = r.json()
+                    result = evaluate(turn, data)
+                    turn_results.append(result)
+                    completed.append((message, data))
+                    print(
+                        f"[{idx:02d}/{len(cases)}] #{case['id']:02d} "
+                        f"{'PASS' if result['ok'] else 'FAIL'} {result['outcome']} "
+                        f":: {message[:55]}"
+                    )
+                except Exception as exc:  # noqa: BLE001 - báo cáo lỗi thật, không che
+                    errors.append({"id": case["id"], "message": message, "error": str(exc)[:800]})
+                    result = _error_result(turn, exc)
+                    turn_results.append(result)
+                    print(f"[{idx:02d}/{len(cases)}] #{case['id']:02d} ERROR {exc}")
+                if args.sleep:
+                    time.sleep(args.sleep)
+
+            last = turn_results[-1] if turn_results else _error_result(case, RuntimeError("Case không có message"))
+            results.append({
+                **last,
+                "ok": bool(turn_results) and all(t["ok"] for t in turn_results),
+                "turns": turn_results,
+            })
 
     normal = [r for r in results if r["kind"] != "critical"]
     critical = [r for r in results if r["kind"] == "critical"]
