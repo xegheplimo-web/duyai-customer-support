@@ -173,9 +173,11 @@ Không chạy lệnh này trên production khi chưa tạo tenant test và kho k
 - Chưa đưa dữ liệu vào production; chưa tạo tenant thật trên production.
 - Chưa chạy toàn bộ 3.333 Empath + 1.482 5CD; đây là kho tham chiếu, không phải
   benchmark pass/fail. Chỉ chọn mẫu có mục tiêu khi có tiêu chí đánh giá rõ.
-- Chưa audit PII, provenance từng tài liệu và gold-answer leakage trong generated
-  KB/case JSON, fixture, log hay OCR output. Manifest chỉ có checksum, chưa phải
-  Data Provenance Registry đầy đủ.
+- Đã audit PII/provenance/checksum và gold-answer leakage ở mức manifest + text nguồn
+  (`evidence/external-audit.md`); PII đang **REVIEW** vì regex phát hiện nhiều email/điện thoại/
+  mã số thuế/tài khoản. Chưa có Data Provenance Registry đầy đủ cho từng đoạn trích.
+- Chưa chạy **real-provider 149 câu**: audit PII chưa được duyệt và chưa có tenant/provider
+  test được phép nhận dữ liệu. Không gửi tài liệu chưa duyệt PII tới provider ngoài.
 - Tập acceptance 64 câu đã được chạy và xem kết quả; nó không còn là blind holdout.
   Muốn dùng làm nghiệm thu cuối phải tạo blind acceptance mới từ tài liệu chưa dùng
   để tối ưu, đồng thời kiểm tra near-duplicate/template/question leakage.
