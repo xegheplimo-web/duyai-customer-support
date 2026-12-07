@@ -13,7 +13,7 @@ Baseline GitHub: tag `baseline-p0-20261207`, commit `290e142` (sau khi làm sạ
 | P0-01 production | BLOCKED | Thiếu Cloudflare token/DNS/SMTP; xem `evidence/P0-01-production-blocked.md` |
 | GitHub Issues | DONE | #2–#9: P0-01..03, AI-01..05; https://github.com/xegheplimo-web/duyai-customer-support/issues |
 | GitHub Actions | PASS (E2E mock; AI Quality skipped) | run `47763286167`: `e2e-mock` PASS 2m21s; quality/integration/security/build PASS |
-| Branch protection | ON | PR bắt buộc; 4 required checks; strict; no force push/delete; conversation resolution; review count 0 vì repo solo, owner duyệt thủ công |
+| Branch protection | ON | PR bắt buộc; 5 required checks (quality/integration/security/build/e2e-mock); strict; no force push/delete; conversation resolution; review count 0 vì repo solo, owner duyệt thủ công |
 | E2E Playwright CI | PASS (mock Chatwoot) | `.github/workflows/e2e.yml`, run `47763286167`; Chromium desktop + 390×844, 17 ảnh artifact; không dùng secret thật |
 | AI-01 Root Cause Analysis | READY_FOR_REVIEW | Issue #5; commit `bb2cb27`; PR #10; 5 case CONFIRMED; chưa merge |
 | AI-04 Conversation Benchmark | READY_FOR_REVIEW | PR #11; runner chỉ chấm action `reply`, 53 case, test 10/10; live 43/43 |
