@@ -7,6 +7,7 @@ deploy/last-backup.txt
 bao-cao-kiem-tra-*.txt
 evidence/.dy-*
 evidence/.cw-cookies
+evidence/.cw-admin-token
 evidence/dy-setup.html
 evidence/dy-login.html
 evidence/dy-webinbox.json

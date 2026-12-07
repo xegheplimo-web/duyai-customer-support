@@ -1,0 +1,192 @@
+{
+  "current": {
+    "outcome": "sent",
+    "reply": "Dạ em chào anh/chị ạ. Hiện tại đệm hơi Intex 1m8 x 2m bên em có giá là 549.000đ ạ. Anh/chị có cần em hỗ trợ thêm thông tin gì về sản phẩm này không ạ?",
+    "mode": "auto",
+    "mode_label": "Tự động",
+    "sources": [
+      {
+        "sid": "S1",
+        "kind": "product",
+        "text": "Đệm hơi | Thương hiệu: Intex | Kích thước/phiên bản: 1m8 x 2m | Giá: 549.000đ | Danh mục: Đệm",
+        "document_id": 4,
+        "document_title": "Bảng giá mới 12/2026",
+        "source_ref": "văn bản, Dòng 1",
+        "product_id": 8,
+        "status": "active",
+        "trusted_price": true,
+        "used": true
+      },
+      {
+        "sid": "S2",
+        "kind": "product",
+        "text": "Đệm hơi | Thương hiệu: Intex | Kích thước/phiên bản: 1m5 x 2m | Giá: 450.000đ | Danh mục: Đệm hơi",
+        "document_id": 2,
+        "document_title": "bang-gia-dem-hoi.png",
+        "source_ref": "Dòng 2",
+        "product_id": 4,
+        "status": "active",
+        "trusted_price": true,
+        "used": false
+      },
+      {
+        "sid": "S3",
+        "kind": "chunk",
+        "text": "BẢNG GIÁ ĐỆM HƠI - DUYAI\nĐệm hơi Intex 1m5 x 2m - 450.000đ\nĐệm hơi Intex 1m8 x 2m - [GIÁ CŨ/CHƯA XÁC NHẬN – KHÔNG DÙNG]\nBơm điện Bestway - 150.000đ",
+        "document_id": 2,
+        "document_title": "bang-gia-dem-hoi.png",
+        "source_ref": "ảnh",
+        "product_id": null,
+        "status": "active",
+        "trusted_price": true,
+        "used": false
+      },
+      {
+        "sid": "S4",
+        "kind": "chunk",
+        "text": "BẢNG GIÁ ĐỆM HƠI - CỬA HÀNG DUYAI\nĐệm hơi Intex 1m5 x 2m - 450.000đ\nĐệm hơi Intex 1m8 x 2m - [GIÁ CŨ/CHƯA XÁC NHẬN – KHÔNG DÙNG]\nBơm điện Bestway - 150.000đ\nChính sách: đổi mới trong 7 ngày nếu lỗi nhà sản xuất.",
+        "document_id": 1,
+        "document_title": "bang-gia-dem-hoi.txt",
+        "source_ref": "văn bản",
+        "product_id": null,
+        "status": "active",
+        "trusted_price": true,
+        "used": false
+      },
+      {
+        "sid": "S5",
+        "kind": "chunk",
+        "text": "Bảng giá mới tháng 12: Đệm hơi Intex 1m8 x 2m - 549.000đ",
+        "document_id": 4,
+        "document_title": "Bảng giá mới 12/2026",
+        "source_ref": "văn bản",
+        "product_id": null,
+        "status": "active",
+        "trusted_price": true,
+        "used": true
+      },
+      {
+        "sid": "S6",
+        "kind": "product",
+        "text": "Bơm điện | Thương hiệu: Bestway | Giá: 150.000đ | Danh mục: Bơm",
+        "document_id": 2,
+        "document_title": "bang-gia-dem-hoi.png",
+        "source_ref": "Dòng 4",
+        "product_id": 6,
+        "status": "active",
+        "trusted_price": true,
+        "used": false
+      }
+    ],
+    "guard": {
+      "ok": true,
+      "issues": []
+    },
+    "reason": "",
+    "actions": [
+      {
+        "type": "reply",
+        "content": "Dạ em chào anh/chị ạ. Hiện tại đệm hơi Intex 1m8 x 2m bên em có giá là 549.000đ ạ. Anh/chị có cần em hỗ trợ thêm thông tin gì về sản phẩm này không ạ?"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "name": "Xác thực nguồn sự kiện",
+        "ok": true,
+        "detail": "Kiểm thử nội bộ",
+        "ms": 0
+      },
+      {
+        "n": 2,
+        "name": "Xác định tài khoản và liên hệ",
+        "ok": true,
+        "detail": "Tài khoản #1, liên hệ #-",
+        "ms": 0
+      },
+      {
+        "n": 3,
+        "name": "Kiểm tra quyền sử dụng AI",
+        "ok": true,
+        "detail": "Được phép",
+        "ms": 5
+      },
+      {
+        "n": 4,
+        "name": "Kiểm tra chế độ phản hồi",
+        "ok": true,
+        "detail": "Chế độ: Tự động",
+        "ms": 0
+      },
+      {
+        "n": 5,
+        "name": "Đọc cấu hình chung",
+        "ok": true,
+        "detail": "Mẫu: support, vai trò: Nhân viên chăm sóc khách hàng",
+        "ms": 0
+      },
+      {
+        "n": 6,
+        "name": "Đọc cấu hình riêng của liên hệ",
+        "ok": true,
+        "detail": "Không có – dùng cấu hình chung",
+        "ms": 0
+      },
+      {
+        "n": 7,
+        "name": "Truy xuất lịch sử và bộ nhớ",
+        "ok": true,
+        "detail": "1 tin nhắn gần đây, 0 mục bộ nhớ (chế độ: long)",
+        "ms": 0
+      },
+      {
+        "n": 8,
+        "name": "Tìm kiếm kiến thức liên quan",
+        "ok": true,
+        "detail": "6 nguồn phù hợp",
+        "ms": 824
+      },
+      {
+        "n": 9,
+        "name": "Phân tích tệp đính kèm",
+        "ok": true,
+        "detail": "Không có tệp đính kèm",
+        "ms": 0
+      },
+      {
+        "n": 10,
+        "name": "Tạo câu trả lời",
+        "ok": true,
+        "detail": "924+164 token",
+        "ms": 1777
+      },
+      {
+        "n": 11,
+        "name": "Kiểm tra căn cứ, nội dung và quy tắc",
+        "ok": true,
+        "detail": "Đạt",
+        "ms": 1
+      },
+      {
+        "n": 12,
+        "name": "Gửi / tạo bản nháp / chuyển nhân viên",
+        "ok": true,
+        "detail": "Đã gửi cho khách",
+        "ms": 0
+      },
+      {
+        "n": 13,
+        "name": "Lưu nhật ký xử lý",
+        "ok": true,
+        "detail": "",
+        "ms": 0
+      }
+    ],
+    "tokens_in": 924,
+    "tokens_out": 164,
+    "cost_usd": 0.000158,
+    "draft_id": null,
+    "test_mode": true,
+    "sent_to_customer": false
+  }
+}
