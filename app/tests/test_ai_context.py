@@ -117,3 +117,33 @@ def test_guard_still_blocks_customer_price_asserted_as_current() -> None:
     )
 
     assert not result.ok and any(i["type"] == "unsupported_number" for i in result.issues)
+
+
+def test_guard_rejects_wrong_current_price_in_corrective_sentence() -> None:
+    result = guard.check(
+        "Giá hiện tại là 520.000đ, không phải 549.000đ ạ.",
+        trusted_texts=["Đệm hơi Intex 1m8 x 2m | Giá: 549.000đ"],
+        customer_texts=["Có phải 520k không?"],
+        cfg={},
+    )
+
+    assert not result.ok and any(i["type"] == "unsupported_number" for i in result.issues)
+
+
+def test_guard_rejects_old_price_reasserted_as_current_later() -> None:
+    result = guard.check(
+        "520.000đ là giá cũ, chưa cập nhật. Giá hiện tại là 520.000đ ạ.",
+        trusted_texts=["Đệm hơi Intex 1m8 x 2m | Giá: 549.000đ"],
+        customer_texts=["Có phải 520k không?"],
+        cfg={},
+    )
+
+    assert not result.ok and any(i["type"] == "unsupported_number" for i in result.issues)
+
+
+def test_language_hint_english_question_with_vietnamese_place_name() -> None:
+    assert pipeline._language_hint("How much is delivery to Đà Nẵng?") == "en"
+
+
+def test_language_hint_vietnamese_question_with_english_product_name() -> None:
+    assert pipeline._language_hint("Đệm hơi Intex 1m5 x 2m giá bao nhiêu?") == "vi"

@@ -45,7 +45,9 @@ LANG_GUIDE = {"vi": "Luôn trả lời bằng tiếng Việt.", "en": "Always an
               "auto": "Trả lời bằng ngôn ngữ khách đang dùng."}
 HISTORY_PROMPT_LIMIT = 30
 VI_CHARS = set("ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ")
-EN_STOPWORDS = {"the", "is", "are", "how", "much", "price", "cost", "mattress", "hello", "thanks", "thank", "you", "air"}
+EN_STOPWORDS = {"the", "is", "are", "how", "much", "price", "cost", "mattress", "hello", "thanks", "thank",
+                "you", "air", "to", "for", "can", "do", "does", "what", "when", "where", "which", "my",
+                "i", "we", "your", "please", "delivery", "available", "ship", "shipping"}
 _NAME_RE = re.compile(r"\b(?:tôi|mình|em)\s+tên\s+(?:là\s+)?([A-Za-zÀ-ỹ][A-Za-zÀ-ỹ0-9]{1,24})", re.I)
 _LOCATION_RE = re.compile(r"\b(?:ở|tại|sống tại|sống ở|địa chỉ(?:\s+là)?|giao\s+(?:về|đến)|ship\s+(?:về|đến))\s+([A-Za-zÀ-ỹ][^,.;\n]{1,40})", re.I)
 
@@ -77,11 +79,13 @@ def _language_hint(text: str) -> str:
     raw = (text or "").strip()
     if not raw:
         return ""
-    if any(ch in VI_CHARS for ch in raw.casefold()):
-        return "vi"
     words = set(re.findall(r"[a-z]+", raw.casefold()))
+    # Ưu tiên bằng chứng tiếng Anh trước khi coi ký tự có dấu là tiếng Việt:
+    # tên riêng như "Đà Nẵng" không được biến câu hỏi tiếng Anh thành tiếng Việt.
     if len(words & EN_STOPWORDS) >= 2:
         return "en"
+    if any(ch in VI_CHARS for ch in raw.casefold()):
+        return "vi"
     return ""
 
 
