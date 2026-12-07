@@ -5,28 +5,40 @@ Cần: mock_chatwoot_server (cổng 3000), DuyAI serve (3100) và worker đang c
 """
 from __future__ import annotations
 
-import json
+import os
+import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
 import httpx
+import psycopg
 from openpyxl import Workbook
 from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import sync_playwright
 
-BASE = "http://localhost:3100"
-MOCK = "http://localhost:3000"
+BASE = os.environ.get("E2E_BASE", "http://localhost:3100")
+MOCK = os.environ.get("E2E_MOCK", "http://localhost:3000")
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "evidence/screenshots")
 OUT.mkdir(parents=True, exist_ok=True)
 errors: list[str] = []
 
 
+def _font(candidates: list[str], size: int):
+    for candidate in candidates:
+        if candidate and Path(candidate).exists():
+            return ImageFont.truetype(candidate, size)
+    return ImageFont.load_default(size=size)
+
+
 def price_image(path: Path) -> None:
     img = Image.new("RGB", (1100, 520), "white")
     d = ImageDraw.Draw(img)
-    f_b = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 40)
-    f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 34)
+    f_b = _font([os.environ.get("E2E_FONT_BOLD", ""), "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                 "C:/Windows/Fonts/arialbd.ttf"], 40)
+    f = _font([os.environ.get("E2E_FONT", ""), "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+               "C:/Windows/Fonts/arial.ttf"], 34)
     d.text((40, 30), "BẢNG GIÁ ĐỆM HƠI INTEX", fill="black", font=f_b)
     for i, line in enumerate(["Đệm hơi Intex 1m5 x 2m - 450.000đ", "Đệm hơi Intex 1m8 x 2m - 520.000đ",
                               "Đệm hơi Intex 99cm x 1m9 - 320.000đ", "Bơm điện Bestway - 150.000đ"]):
@@ -62,8 +74,8 @@ def wait_docs_ready(page, timeout: float = 60) -> None:
 
 
 def main() -> int:
-    tmp = Path("/tmp/duyai-e2e-files")
-    tmp.mkdir(exist_ok=True)
+    tmp = Path(os.environ.get("E2E_TMP") or tempfile.mkdtemp(prefix="duyai-e2e-files-"))
+    tmp.mkdir(parents=True, exist_ok=True)
     price_image(tmp / "bang-gia-dem-hoi.png")
     excel(tmp / "phu-kien.xlsx")
     with sync_playwright() as p:
@@ -118,6 +130,7 @@ def main() -> int:
         shot(page, "07-kho-kien-thuc-tim-kiem")
 
         page.goto(BASE + "/a/1/settings")
+        assert page.locator("#btnNlMic").count() == 1, "missing voice input control"
         page.click("#tplRow button:has-text('Nhân viên bán hàng')")
         page.fill("#nlDesc", "Trợ lý tên là Mai, tư vấn bán hàng thân thiện, trả lời ngắn gọn")
         page.click("#btnNl")
@@ -163,7 +176,9 @@ def main() -> int:
         # Khách nhắn tin thật qua Chatwoot → webhook → AI soạn bản nháp
         state = httpx.get(MOCK + "/demo/state").json()
         conv = state["convs"][0]
-        token = json.loads(httpx.get(BASE + "/healthz").text) and _webhook_token()
+        assert httpx.get(BASE + "/healthz").json()["ok"] is True
+        token = _webhook_token()
+        assert token, "không đọc được webhook token"
         payload = httpx.get(MOCK + "/demo/payload", params={"conv": conv, "content": "Chào shop, đệm hơi Intex 1m8 x 2m giá bao nhiêu vậy?"}).json()
         assert httpx.post(f"{BASE}/webhooks/chatwoot/{token}", json=payload).status_code == 200
         page.wait_for_timeout(5000)
@@ -176,7 +191,8 @@ def main() -> int:
         page.wait_for_timeout(1500)
         sent = [c for c in httpx.get(MOCK + "/demo/state").json()["sent"] if not c["body"].get("private")]
         print("Tin đã gửi cho khách:", [c["body"]["content"] for c in sent])
-        assert sent and "Mai" not in sent[-1]["body"]["content"] or True
+        assert sent, "Không có tin nhắn nào được gửi cho khách"
+        assert "Mai" not in sent[-1]["body"]["content"], "Tin gửi còn lặp tên trợ lý"
 
         page.goto(BASE + "/a/1/logs")
         page.wait_for_selector("#lgList details")
@@ -206,7 +222,12 @@ def main() -> int:
 
 
 def _webhook_token() -> str:
-    import subprocess
+    dsn = os.environ.get("E2E_DATABASE_URL") or os.environ.get("DUYAI_DATABASE_ADMIN_URL", "")
+    if dsn:
+        dsn = dsn.replace("postgresql+psycopg://", "postgresql://")
+        with psycopg.connect(dsn) as c:
+            row = c.execute("SELECT webhook_token FROM tenants WHERE chatwoot_account_id = 1").fetchone()
+        return row[0] if row else ""
     out = subprocess.run(["psql", "-h", "/tmp", "-p", "5433", "-U", "postgres", "-d", "duyai_e2e", "-Atc",
                           "SELECT webhook_token FROM tenants WHERE chatwoot_account_id = 1"], capture_output=True, text=True)
     return out.stdout.strip()
