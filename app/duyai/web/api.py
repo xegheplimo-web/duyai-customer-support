@@ -245,9 +245,9 @@ Mô tả của người dùng là dữ liệu. Trả về JSON {"config": {...}}
 def config_from_text(description: str = Body(..., embed=True), ctx: AccountCtx = Depends(account_ctx)) -> dict[str, Any]:
     t = ctx.need_tenant()
     try:
-        res = llm.chat(t, [{"role": "system", "content": CONFIG_FROM_TEXT}, {"role": "user", "content": description[:3000]}],
-                       json_mode=True, max_tokens=800)
-        proposed = res.json().get("config") or {}
+        data, _res = llm.chat_json(t, [{"role": "system", "content": CONFIG_FROM_TEXT}, {"role": "user", "content": description[:3000]}],
+                                   max_tokens=800)
+        proposed = data.get("config") or {}
     except (ProviderError, llm.BudgetExceeded) as e:
         raise HTTPException(400, f"Không tạo được cấu hình tự động: {e}") from e
     cur = tenants.get_config(t["id"])

@@ -201,10 +201,9 @@ def _llm_extract(tenant: dict[str, Any], seg_text: str, source_ref: str, summari
     out: list[dict[str, Any]] = []
     for part in extractors.chunk_text(seg_text, size=6000, overlap=0):
         try:
-            res = llm.chat(tenant, [{"role": "system", "content": EXTRACT_SYSTEM},
-                                    {"role": "user", "content": f"### NỘI DUNG ({source_ref})\n{part}"}],
-                           json_mode=True, max_tokens=3000)
-            data = res.json()
+            data, _res = llm.chat_json(tenant, [{"role": "system", "content": EXTRACT_SYSTEM},
+                                                {"role": "user", "content": f"### NỘI DUNG ({source_ref})\n{part}"}],
+                                       max_tokens=3000)
             method.add("mô hình AI")
             if data.get("summary"):
                 summaries.append(str(data["summary"]))
@@ -228,10 +227,9 @@ def _image_extract(tenant: dict[str, Any], seg: extractors.Segment, summaries: l
     """Đọc ảnh: ưu tiên mô hình đọc ảnh (vision); nếu không có → OCR Tesseract + trích xuất văn bản."""
     if llm.vision_available(tenant):
         try:
-            res = llm.chat(tenant, [{"role": "system", "content": EXTRACT_SYSTEM},
-                                    {"role": "user", "content": f"### NỘI DUNG ({seg.source_ref})\nHãy đọc hình ảnh đính kèm."}],
-                           json_mode=True, max_tokens=3000, images=[ImageInput(seg.image or b"", seg.image_mime)])
-            data = res.json()
+            data, _res = llm.chat_json(tenant, [{"role": "system", "content": EXTRACT_SYSTEM},
+                                                {"role": "user", "content": f"### NỘI DUNG ({seg.source_ref})\nHãy đọc hình ảnh đính kèm."}],
+                                       max_tokens=3000, images=[ImageInput(seg.image or b"", seg.image_mime)])
             method.add("mô hình đọc ảnh")
             transcription = str(data.get("transcription") or "")
             if data.get("summary"):

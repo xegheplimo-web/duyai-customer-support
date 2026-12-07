@@ -100,9 +100,9 @@ def extract_from_conversation(tenant: dict[str, Any], contact_id: int, conversat
     if not convo.strip():
         return 0
     try:
-        res = llm.chat(tenant, [{"role": "system", "content": MEMORY_SYSTEM},
-                                {"role": "user", "content": f"### HỘI THOẠI\n{convo}"}], json_mode=True, max_tokens=500)
-        items = res.json().get("memories") or []
+        data, _res = llm.chat_json(tenant, [{"role": "system", "content": MEMORY_SYSTEM},
+                                            {"role": "user", "content": f"### HỘI THOẠI\n{convo}"}], max_tokens=500)
+        items = data.get("memories") or []
     except (ProviderError, llm.BudgetExceeded) as e:
         log.info("Bỏ qua trích xuất bộ nhớ: %s", e)
         return 0

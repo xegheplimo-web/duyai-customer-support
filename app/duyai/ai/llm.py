@@ -1,6 +1,7 @@
 """Gọi mô hình thay mặt một tài khoản: kiểm tra hạn mức trước, ghi nhận token/chi phí sau."""
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from .. import tenants
@@ -33,6 +34,54 @@ def chat(tenant: dict[str, Any], messages: list[dict[str, Any]], *, json_mode: b
                  ai_message=count_ai_message, image=bool(images))
     res.raw = {"cost_usd": cost}
     return res
+
+
+JSON_RETRY_INSTRUCTION = (
+    "YÊU CẦU JSON NGHIÊM NGẶT: lần trước phản hồi không phải JSON hợp lệ. Trả về DUY NHẤT một đối tượng JSON hợp lệ, "
+    "đúng schema đã yêu cầu và đóng đủ dấu ngoặc; không markdown, không khối ```, không lời giải thích, không thêm văn bản trước/sau JSON."
+)
+_AUTHORIZATION_RE = re.compile(r"(?i)\b(authorization[\"']?\s*:\s*[\"']?(?:bearer\s+)?)[A-Za-z0-9._~+/=-]{6,}")
+_BEARER_RE = re.compile(r"(?i)\b(bearer\s+)[A-Za-z0-9._~+/=-]{6,}")
+_SECRET_ASSIGNMENT_RE = re.compile(
+    r"(?i)\b((?:api[_-]?key|access[_-]?token|refresh[_-]?token|token|secret|password)[\"']?\s*[:=]\s*[\"']?)[A-Za-z0-9._~+/=-]{6,}")
+_OPENAI_KEY_RE = re.compile(r"\bsk-[A-Za-z0-9][A-Za-z0-9._~-]{5,}\b")
+
+
+def _messages_with_retry_instruction(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    out = [dict(m) for m in messages]
+    for m in out:
+        if m.get("role") == "system":
+            m["content"] = f"{m.get('content') or ''}\n\n{JSON_RETRY_INSTRUCTION}"
+            return out
+    return [{"role": "system", "content": JSON_RETRY_INSTRUCTION}, *out]
+
+
+def _diagnostic_excerpt(text: str, limit: int = 500) -> str:
+    cleaned = _AUTHORIZATION_RE.sub(r"\1<redacted>", text or "")
+    cleaned = _BEARER_RE.sub(r"\1<redacted>", cleaned)
+    cleaned = _SECRET_ASSIGNMENT_RE.sub(r"\1<redacted>", cleaned)
+    cleaned = _OPENAI_KEY_RE.sub("sk-<redacted>", cleaned)
+    if not cleaned:
+        return "(phản hồi rỗng)"
+    return cleaned if len(cleaned) <= limit else cleaned[:limit - 3] + "..."
+
+
+def chat_json(tenant: dict[str, Any], messages: list[dict[str, Any]], **kwargs: Any) -> tuple[dict[str, Any], LLMResult]:
+    """Gọi mô hình ở JSON mode; nếu JSON hỏng thì thử lại đúng một lần với chỉ dẫn nghiêm ngặt hơn."""
+    kwargs["json_mode"] = True
+    res = chat(tenant, messages, **kwargs)
+    try:
+        return res.json(), res
+    except ProviderError:
+        pass
+
+    retry = chat(tenant, _messages_with_retry_instruction(messages), **kwargs)
+    try:
+        return retry.json(), retry
+    except ProviderError as e:
+        excerpt = _diagnostic_excerpt(retry.text)
+        raise ProviderError(
+            "JSON invalid after retry (JSON không hợp lệ sau một lần thử lại). Raw excerpt: " + excerpt) from e
 
 
 def embed(tenant: dict[str, Any], texts: list[str]) -> list[list[float]] | None:

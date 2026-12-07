@@ -324,11 +324,10 @@ def generate(tenant: dict[str, Any], *, conversation_id: int | None, contact_id:
         # 10. Tạo câu trả lời
         msgs = build_prompt(eff, sources, mem, [h for h in hist if h not in batch], att_text, question)
         try:
-            out = llm.chat(tenant, msgs, json_mode=True, max_tokens=700, temperature=0.3, budget_kind="ai_message",
-                           count_ai_message=count_message)
+            data, out = llm.chat_json(tenant, msgs, max_tokens=700, temperature=0.3, budget_kind="ai_message",
+                                      count_ai_message=count_message)
             res.tokens_in, res.tokens_out = out.tokens_in, out.tokens_out
             res.cost_usd = float((out.raw or {}).get("cost_usd") or 0)
-            data = out.json()
             reply = str(data.get("reply") or "").strip()
             model_needs_human = bool(data.get("needs_human"))
             model_reason = str(data.get("reason") or "")
