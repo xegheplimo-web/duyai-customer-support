@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -24,11 +25,20 @@ OUT.mkdir(parents=True, exist_ok=True)
 errors: list[str] = []
 
 
+def _font(candidates: list[str], size: int):
+    for candidate in candidates:
+        if candidate and Path(candidate).exists():
+            return ImageFont.truetype(candidate, size)
+    return ImageFont.load_default(size=size)
+
+
 def price_image(path: Path) -> None:
     img = Image.new("RGB", (1100, 520), "white")
     d = ImageDraw.Draw(img)
-    f_b = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 40)
-    f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 34)
+    f_b = _font([os.environ.get("E2E_FONT_BOLD", ""), "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                 "C:/Windows/Fonts/arialbd.ttf"], 40)
+    f = _font([os.environ.get("E2E_FONT", ""), "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+               "C:/Windows/Fonts/arial.ttf"], 34)
     d.text((40, 30), "BẢNG GIÁ ĐỆM HƠI INTEX", fill="black", font=f_b)
     for i, line in enumerate(["Đệm hơi Intex 1m5 x 2m - 450.000đ", "Đệm hơi Intex 1m8 x 2m - 520.000đ",
                               "Đệm hơi Intex 99cm x 1m9 - 320.000đ", "Bơm điện Bestway - 150.000đ"]):
@@ -64,8 +74,8 @@ def wait_docs_ready(page, timeout: float = 60) -> None:
 
 
 def main() -> int:
-    tmp = Path("/tmp/duyai-e2e-files")
-    tmp.mkdir(exist_ok=True)
+    tmp = Path(os.environ.get("E2E_TMP") or tempfile.mkdtemp(prefix="duyai-e2e-files-"))
+    tmp.mkdir(parents=True, exist_ok=True)
     price_image(tmp / "bang-gia-dem-hoi.png")
     excel(tmp / "phu-kien.xlsx")
     with sync_playwright() as p:
