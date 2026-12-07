@@ -35,10 +35,16 @@ Mọi báo cáo dưới đây là kết quả chạy thật trên máy hiện t�
 - Trang `http://127.0.0.1:3100/a/1/setup` hiển thị tiếng Việt:
   - `Đã kết nối` Chatwoot
   - Kênh `DuyAI Website` (WebWidget) đã chọn
-  - `2 tài liệu sẵn sàng`
+  - `3 tài liệu sẵn sàng`
   - AI đang hoạt động / đã lưu cấu hình / đã thử
 - Ảnh chụp: `evidence/duyai-setup-ui.png` (đã kiểm tra bằng vision).
-- Chatwoot Dashboard App `Trợ lý AI` tồn tại qua API (`GET /api/v1/accounts/1/dashboard_apps` → id=1, title `Trợ lý AI`). **Chưa chụp được tab này trong Chatwoot UI**: phiên browser admin bị Chatwoot chuyển tới `/installation/onboarding`, sau khi xoá cờ onboarding trong Redis thì chuyển tới `/app/login` (cookie API không được UI chấp nhận). Không sửa mã nguồn Chatwoot; cần đăng nhập UI bằng tài khoản admin thật hoặc hoàn tất onboarding để nghiệm thu tab.
+- Chatwoot Dashboard App `Trợ lý AI` đã được mở thật trong UI:
+  - đăng nhập SPA bằng cookie `cw_d_session_info` lấy từ `POST /auth/sign_in`;
+  - mở hội thoại `#5`, bấm tab `Trợ lý AI`;
+  - panel hiển thị đầy đủ: chế độ AI, `Tự động`, nút `Tôi tiếp quản`, `Hoạt động AI gần đây (1)`, cài đặt AI riêng cho liên hệ;
+  - ảnh chụp: `evidence/chatwoot-tab-ai.png` (2709×1668, đã kiểm tra bằng vision).
+- Để iframe tải được trong môi trường local, Dashboard App URL được đổi từ `http://localhost:3100/panel` sang `http://127.0.0.1:3100/panel`; CSP `frame-ancestors` của DuyAI được cấu hình tương ứng với `DUYAI_PUBLIC_URL`/`CHATWOOT_PUBLIC_URL`. Khi triển khai thật, phải đặt hai biến này bằng domain HTTPS công khai.
+
 
 ## G7 — Build, lint, typecheck, test
 
@@ -85,7 +91,6 @@ Mọi báo cáo dưới đây là kết quả chạy thật trên máy hiện t�
 ## Còn lại / rủi ro
 
 - Tunnel `trycloudflare` là URL tạm, sẽ đổi khi restart cloudflared; cần tunnel ổn định trước khi giao khách.
-- Chatwoot onboarding UI chưa hoàn tất nên chưa chụp tab Trợ lý AI; API xác nhận Dashboard App + Agent Bot đã tạo.
 - Một lượt câu hỏi bịa gặp lỗi JSON của model (không phải guard); đã fail-safe chuyển nhân viên. Nên bổ sung retry + log raw model response.
 - Mật khẩu/token chỉ nằm trong file local đã gitignore, không có trong git tracked files.
 - CI workflow đã có nhưng chưa chạy trên GitHub vì repo chưa có remote; `tests/e2e/ui_walkthrough.py` vẫn là script thủ công, chưa nằm trong CI.
