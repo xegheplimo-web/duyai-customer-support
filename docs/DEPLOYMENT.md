@@ -33,8 +33,8 @@ Task Scheduler `DuyAI-Daily-Backup` chạy 02:00; kiểm tra `LastTaskResult=0` 
 
 | Hostname | Origin | Trạng thái |
 |---|---|---|
-| `chat.duyai.app` | `http://localhost:3000` (Chatwoot) | HTTPS 200, login Chatwoot |
-| `ai.duyai.app` | `http://localhost:3100` (DuyAI API) | HTTPS 200, `/healthz` OK, trang đăng nhập DuyAI |
+| `chat.duyai.app` | `http://127.0.0.1:3000` (Chatwoot) | HTTPS 200, trang `/app/login` |
+| `ai.duyai.app` | `http://127.0.0.1:3100` (DuyAI API) | HTTPS 200, `/healthz` `{ok:true,db:true,redis:true}` |
 
 - DNS: CNAME proxied cho `chat` và `ai` trỏ tunnel; **không thay đổi apex
   `duyai.app`**, site shopping hiện có vẫn nguyên.

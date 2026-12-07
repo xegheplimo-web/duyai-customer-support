@@ -8,8 +8,8 @@ Trạng thái: **PARTIAL — DNS/HTTPS đã mở; còn SMTP production và quy�
 | Hạng mục | Bằng chứng |
 |---|---|
 | Cloudflare Tunnel `duyai-customer-support` | ID `b9018178-f6ce-475e-a7e8-059e17d6dd4f`, status `healthy` |
-| `chat.duyai.app` | CNAME proxied → tunnel → `http://localhost:3000`; HTTPS 200, trang `/app/login` |
-| `ai.duyai.app` | CNAME proxied → tunnel → `http://localhost:3100`; HTTPS 200, `/healthz` `{ok:true,db:true,redis:true}` |
+| `chat.duyai.app` | CNAME proxied → tunnel → `http://127.0.0.1:3000`; HTTPS 200, trang `/app/login` |
+| `ai.duyai.app` | CNAME proxied → tunnel → `http://127.0.0.1:3100`; HTTPS 200, `/healthz` `{ok:true,db:true,redis:true}` |
 | Chatwoot frontend | `FRONTEND_URL=https://chat.duyai.app` |
 | DuyAI URLs | `DUYAI_PUBLIC_URL`/`DUYAI_WEBHOOK_BASE_URL=https://ai.duyai.app`; `CHATWOOT_PUBLIC_URL=https://chat.duyai.app`; cookie `Secure` |
 | Agent bot webhook | Cả 2 account trỏ `https://ai.duyai.app/webhooks/chatwoot/...` |
