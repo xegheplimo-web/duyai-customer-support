@@ -121,6 +121,7 @@ def main() -> int:
         shot(page, "07-kho-kien-thuc-tim-kiem")
 
         page.goto(BASE + "/a/1/settings")
+        assert page.locator("#btnNlMic").count() == 1, "missing voice input control"
         page.click("#tplRow button:has-text('Nhân viên bán hàng')")
         page.fill("#nlDesc", "Trợ lý tên là Mai, tư vấn bán hàng thân thiện, trả lời ngắn gọn")
         page.click("#btnNl")
