@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import secrets
+import time
 
 from cryptography.fernet import Fernet, InvalidToken
 
@@ -43,15 +44,24 @@ def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def verify_hmac_signature(secret: str, raw_body: bytes, signature: str | None, timestamp: str | None) -> bool:
-    """Kiểm tra chữ ký kiểu `sha256=<hex>` (Chatwoot mới có thể gửi kèm webhook). Chấp nhận 2 biến thể phổ biến."""
-    if not signature:
+def verify_hmac_signature(secret: str, raw_body: bytes, signature: str | None, timestamp: str | None,
+                          *, max_age_seconds: int = 300, now: int | None = None) -> bool:
+    """Kiểm tra chữ ký Chatwoot và độ tươi của timestamp.
+
+    Chữ ký có dạng `sha256=<hex HMAC-SHA256(secret, "<timestamp>.<raw-body>")`.
+    Timestamp phải là số nguyên Unix (giây) và chênh lệch tuyệt đối so với `now`
+    không được lớn hơn `max_age_seconds`.
+    """
+    if not signature or not timestamp or not signature.startswith("sha256="):
         return False
-    sig = signature.split("=", 1)[1] if "=" in signature else signature
-    candidates = [hmac.new(secret.encode(), raw_body, hashlib.sha256).hexdigest()]
-    if timestamp:
-        candidates.append(hmac.new(secret.encode(), f"{timestamp}.".encode() + raw_body, hashlib.sha256).hexdigest())
-    return any(hmac.compare_digest(sig, c) for c in candidates)
+    if not timestamp.isascii() or not timestamp.isdigit():
+        return False
+    current = int(time.time()) if now is None else now
+    if abs(current - int(timestamp)) > max_age_seconds:
+        return False
+    sig = signature.split("=", 1)[1]
+    expected = hmac.new(secret.encode(), f"{timestamp}.".encode() + raw_body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(sig, expected)
 
 
 def generate_master_key() -> str:

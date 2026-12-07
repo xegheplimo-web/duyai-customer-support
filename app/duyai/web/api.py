@@ -111,6 +111,16 @@ def setup_rotate(ctx: AccountCtx = Depends(account_ctx)) -> dict[str, Any]:
     return {"ok": True}
 
 
+@router.post("/a/{account_id}/setup/backfill-webhook-secret")
+def setup_backfill_webhook_secret(ctx: AccountCtx = Depends(account_ctx)) -> dict[str, Any]:
+    ctx.need_admin()
+    try:
+        setup_service.backfill_webhook_secret(ctx.account, ctx.user_token, ctx.need_tenant(), ctx.actor)
+    except ChatwootError as e:
+        raise _cw_error(e) from e
+    return {"ok": True}
+
+
 # ============================================================================ kho kiến thức
 @router.get("/a/{account_id}/kb/documents")
 def kb_documents(ctx: AccountCtx = Depends(account_ctx)) -> dict[str, Any]:
@@ -595,6 +605,28 @@ def suggestion_action(sid: int, action: str, ctx: AccountCtx = Depends(account_c
     if action == "accept":
         ingest.create_text_document(t, f"Bổ sung từ đánh giá #{s['reply_id'] or sid}", s["content"], ctx.actor)
     return {"ok": True}
+
+
+# ============================================================================ chẩn đoán hệ thống
+@router.get("/diag")
+def diag(sess: dict[str, Any] = Depends(require_session)) -> dict[str, Any]:
+    if not is_super_admin(sess):
+        raise HTTPException(403, "Chỉ quản trị hệ thống")
+    from .. import __version__, redis_client
+    from ..db import scalar, system_conn
+    checks: dict[str, Any] = {"db": False, "redis": False, "jobs_queued": 0, "jobs_failed_24h": 0}
+    try:
+        with system_conn() as c:
+            checks["db"] = bool(scalar(c, "SELECT 1"))
+            checks["jobs_queued"] = int(scalar(c, "SELECT count(*) FROM jobs WHERE status = 'queued'") or 0)
+            checks["jobs_failed_24h"] = int(scalar(c, "SELECT count(*) FROM jobs WHERE status = 'failed' AND updated_at > now() - interval '1 day'") or 0)
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        checks["redis"] = bool(redis_client.get_redis().ping())
+    except Exception:  # noqa: BLE001
+        pass
+    return {"ok": bool(checks["db"] and checks["redis"]), "version": __version__, **checks}
 
 
 # ============================================================================ gói & dữ liệu

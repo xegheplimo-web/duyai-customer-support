@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     public_url: str = Field("http://localhost:3100", alias="DUYAI_PUBLIC_URL")
     # URL mà Chatwoot (trong Docker) dùng để gửi webhook tới dịch vụ AI
     webhook_base_url: str = Field("http://duyai-api:8000", alias="DUYAI_WEBHOOK_BASE_URL")
+    webhook_max_age_seconds: int = Field(300, alias="DUYAI_WEBHOOK_MAX_AGE_SECONDS", ge=30, le=3600)
     secret_key: str = Field(..., alias="DUYAI_SECRET_KEY")  # ký cookie phiên
     master_key: str = Field(..., alias="DUYAI_MASTER_KEY")  # Fernet key, mã hóa token/API key
     cookie_secure: bool = Field(False, alias="DUYAI_COOKIE_SECURE")

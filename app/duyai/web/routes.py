@@ -158,17 +158,22 @@ async def webhook(token: str, request: Request) -> JSONResponse:
 # ------------------------------------------------------------------ sức khỏe
 @router.get("/healthz")
 def healthz() -> JSONResponse:
-    checks: dict[str, Any] = {"version": __version__}
+    return JSONResponse({"ok": True, "version": __version__})
+
+
+@router.get("/readyz")
+def readyz(request: Request) -> JSONResponse:
+    host = request.client.host if request.client else ""
+    if host not in ("127.0.0.1", "::1"):
+        raise HTTPException(404, "not found")
     ok = True
     try:
         with system_conn() as c:
-            checks["db"] = bool(scalar(c, "SELECT 1"))
-            checks["jobs_queued"] = int(scalar(c, "SELECT count(*) FROM jobs WHERE status = 'queued'") or 0)
-            checks["jobs_failed_24h"] = int(scalar(c, "SELECT count(*) FROM jobs WHERE status = 'failed' AND updated_at > now() - interval '1 day'") or 0)
-    except Exception as e:  # noqa: BLE001
-        ok, checks["db"] = False, f"lỗi: {e}"
+            ok = bool(scalar(c, "SELECT 1"))
+    except Exception:  # noqa: BLE001
+        ok = False
     try:
-        checks["redis"] = bool(redis_client.get_redis().ping())
-    except Exception as e:  # noqa: BLE001
-        ok, checks["redis"] = False, f"lỗi: {e}"
-    return JSONResponse({"ok": ok, **checks}, status_code=200 if ok else 503)
+        ok = bool(redis_client.get_redis().ping()) and ok
+    except Exception:  # noqa: BLE001
+        ok = False
+    return JSONResponse({"ok": ok}, status_code=200 if ok else 503)

@@ -53,6 +53,8 @@ def connect(account: dict[str, Any], user_token: str, actor: str) -> dict[str, A
             raise ChatwootError("Chatwoot không cấp token cho Agent Bot. Hãy kiểm tra phiên bản Chatwoot.")
         tenants.update(tenant["id"], agent_bot_id=int(bot["id"]))
         tenants.set_bot_token(tenant["id"], token)
+        if bot.get("secret"):
+            tenants.set_webhook_secret(tenant["id"], bot["secret"])
 
         app_id = None
         for a in cw.list_dashboard_apps(account["id"]):
@@ -107,6 +109,19 @@ def status(account: dict[str, Any], user_token: str) -> dict[str, Any]:
         out["auto_paused_reason"] = tenant.get("auto_paused_reason")
         out["panel_url"] = panel_url()
     return out
+
+
+def backfill_webhook_secret(account: dict[str, Any], user_token: str, tenant: dict[str, Any], actor: str) -> None:
+    """Nạp secret ký webhook từ Agent Bot hiện có cho tenant được tạo trước khi có trường này."""
+    if not tenant.get("agent_bot_id"):
+        raise ChatwootError("Chưa có Agent Bot để nạp secret. Hãy bấm Kết nối trước.")
+    with ChatwootClient(token=user_token) as cw:
+        bot = cw.get_agent_bot(account["id"], int(tenant["agent_bot_id"]))
+    secret = bot.get("secret")
+    if not secret:
+        raise ChatwootError("Chatwoot không trả về secret ký webhook cho Agent Bot. Hãy nâng cấp Chatwoot hoặc kết nối lại.")
+    tenants.set_webhook_secret(tenant["id"], secret)
+    tenants.audit(tenant["id"], actor, "setup.backfill_webhook_secret", {"bot_id": bot.get("id")})
 
 
 def set_inboxes(account: dict[str, Any], user_token: str, inbox_ids: list[int], actor: str, force: bool = False) -> dict[str, Any]:

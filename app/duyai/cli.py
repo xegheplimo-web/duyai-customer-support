@@ -41,7 +41,8 @@ def main(argv: list[str]) -> int:
         import uvicorn
         db.assert_not_superuser()
         uvicorn.run("duyai.main:app", host="0.0.0.0", port=int(os.environ.get("PORT", "8000")), proxy_headers=True,
-                    forwarded_allow_ips="*", workers=int(os.environ.get("WEB_WORKERS", "2")))
+                    forwarded_allow_ips=os.environ.get("FORWARDED_ALLOW_IPS", "127.0.0.1"),
+                    workers=int(os.environ.get("WEB_WORKERS", "2")), access_log=False)
         return 0
     if cmd == "worker":
         from .jobs.queue import worker_loop

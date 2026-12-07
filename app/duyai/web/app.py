@@ -43,6 +43,7 @@ def create_app() -> FastAPI:
     app.include_router(api.router, prefix=prefix)
     if prefix:  # kiểm tra sức khỏe luôn có ở gốc (Docker healthcheck, script cài đặt)
         app.add_api_route("/healthz", routes.healthz, methods=["GET"], include_in_schema=False)
+        app.add_api_route("/readyz", routes.readyz, methods=["GET"], include_in_schema=False)
 
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException):  # type: ignore[no-untyped-def]
@@ -57,7 +58,10 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(Exception)
     async def unhandled(request: Request, exc: Exception):  # type: ignore[no-untyped-def]
-        log.exception("Lỗi không mong muốn: %s", request.url.path)
+        path = request.url.path
+        if "/webhooks/chatwoot/" in path:
+            path = path.split("/webhooks/chatwoot/", 1)[0] + "/webhooks/chatwoot/<redacted>"
+        log.exception("Lỗi không mong muốn: %s", path)
         return JSONResponse({"error": "Có lỗi xảy ra phía máy chủ. Vui lòng thử lại."}, status_code=500)
 
     return app

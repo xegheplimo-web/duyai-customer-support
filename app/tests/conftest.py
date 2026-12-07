@@ -7,9 +7,13 @@ Biến môi trường (mặc định phù hợp môi trường CI cục bộ):
 """
 from __future__ import annotations
 
+import hashlib
+import hmac
+import json
 import os
 import re
 import tempfile
+import time
 
 import httpx
 import pytest
@@ -39,7 +43,7 @@ os.environ.update({
     "MODEL_PRICES_JSON": '{"fake": [1.0, 3.0]}',
 })
 
-from duyai import db, redis_client  # noqa: E402
+from duyai import db, redis_client, tenants  # noqa: E402
 from duyai.chatwoot import client as cw_client  # noqa: E402
 from duyai.config import reset_settings_cache  # noqa: E402
 from duyai.providers import registry  # noqa: E402
@@ -163,5 +167,25 @@ def setup_account(client, cw: MockChatwoot, account_id: int, email: str, *, mode
     return api, t, inbox
 
 
-def send_webhook(client, tenant: dict, payload: dict):
-    return client.post(f"/webhooks/chatwoot/{tenant['webhook_token']}", json=payload)
+def webhook_body(payload: dict) -> bytes:
+    return json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
+
+
+def chatwoot_signature_headers(secret: str, body: bytes, *, timestamp: str | None = None) -> dict[str, str]:
+    ts = timestamp or str(int(time.time()))
+    sig = hmac.new(secret.encode(), f"{ts}.".encode() + body, hashlib.sha256).hexdigest()
+    return {"X-Chatwoot-Timestamp": ts, "X-Chatwoot-Signature": f"sha256={sig}"}
+
+
+def send_webhook(client, tenant: dict, payload: dict, *, secret: str | None = None, delivery: str | None = None,
+                 sign: bool = True, timestamp: str | None = None):
+    body = webhook_body(payload)
+    headers = {"Content-Type": "application/json"}
+    if sign:
+        if secret is None:
+            secret = tenants.webhook_secret(tenant)
+        assert secret, "tenant phải có webhook secret trong bài kiểm thử này"
+        headers.update(chatwoot_signature_headers(secret, body, timestamp=timestamp))
+    if delivery:
+        headers["X-Chatwoot-Delivery"] = delivery
+    return client.post(f"/webhooks/chatwoot/{tenant['webhook_token']}", content=body, headers=headers)
