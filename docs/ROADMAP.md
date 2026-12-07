@@ -8,17 +8,17 @@ GitHub Issues là nguồn theo dõi tiến độ chính thức. File này là b�
 |---|---|---|---|
 | P0-01 | Production Deployment: HTTPS, domain, SMTP, vận hành | BLOCKED | `evidence/P0-01-production-blocked.md` |
 | P0-02 | Security & Disaster Recovery: secret, backup, restore | PASS nội bộ | `evidence/P0-02-security-dr.md` |
-| P0-03 | Automated Quality Gate: test, lint, clean build, 50 case | PASS nội bộ; E2E CI partial | `evidence/P0-03-quality-gate.md` |
+| P0-03 | Automated Quality Gate: test, lint, clean build, E2E, quality | PASS nội bộ; AI Quality CI NOT RUN | 81 test; live 43/43; `e2e-mock` PASS `47763286167`; `evidence/P0-03-quality-gate.md` |
 
 ## AI — Chất lượng AI trong phạm vi P0-03
 
 | ID | Mục tiêu | Trạng thái | Ghi chú |
 |---|---|---|---|
-| AI-01 | Root Cause Analysis lỗi hội thoại hiện tại | TODO | Phân tích trước khi thay engine |
-| AI-02 | Pydantic AI Integration POC | TODO | Chỉ thay nếu A/B chứng minh cải thiện |
-| AI-03 | Conversation Memory & Context nhiều lượt | TODO | Không lặp lời chào, giữ ngữ cảnh khách |
-| AI-04 | Conversation Quality Benchmark | DONE nội bộ | 50/50 case; xem `evidence/ai-quality-report.json` |
-| AI-05 | Playground UI Fix | TODO | Kiểm tra lỗi UI/lặp trạng thái bằng browser thật |
+| AI-01 | Root Cause Analysis lỗi hội thoại hiện tại | READY_FOR_REVIEW | 5 case CONFIRMED; PR #10; commit `bb2cb27` |
+| AI-02 | Pydantic AI Integration POC | DEFER | Chưa có bằng chứng framework là nguyên nhân; chỉ POC sau AI-03 |
+| AI-03 | Conversation Memory & Context nhiều lượt | READY_FOR_REVIEW | PR #12; 9 test hồi quy; live 43/43, 0 critical fail |
+| AI-04 | Conversation Quality Benchmark | READY_FOR_REVIEW | PR #11; 53 case; live 43/43; 10 test runner |
+| AI-05 | Playground UI Fix | CLOSED — không tái hiện defect | Chromium desktop + 390×844; Issue #9 |
 
 ## Nguyên tắc
 
