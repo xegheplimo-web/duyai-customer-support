@@ -8,7 +8,7 @@ Baseline GitHub: tag `baseline-p0-20261207`, commit `290e142` (sau khi làm sạ
 | Repository private | DONE | https://github.com/xegheplimo-web/duyai-customer-support |
 | Baseline an toàn | DONE | `baseline-p0-20261207`; gitleaks 0 finding |
 | P0-02 backup/restore | PASS nội bộ | `evidence/P0-02-security-dr.md`; backup `20261207-104548` |
-| P0-03 test/lint/clean build | PASS nội bộ | **81 passed**; `evidence/P0-03b-junit.xml` (lần chạy cũ) |
+| P0-03 test/lint/clean build | PASS nội bộ | **82 passed**; `evidence/P0-03b-junit.xml` (lần chạy cũ) |
 | P0-03 quality 53 case | PASS nội bộ (P1+P2) | 43/43 normal, 0 critical fail; `evidence/p2-live-final3.json` |
 | P0-01 production | BLOCKED | Thiếu Cloudflare token/DNS/SMTP; xem `evidence/P0-01-production-blocked.md` |
 | GitHub Issues | DONE | #2–#9: P0-01..03, AI-01..05; https://github.com/xegheplimo-web/duyai-customer-support/issues |

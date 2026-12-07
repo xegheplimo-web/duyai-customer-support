@@ -46,7 +46,7 @@ app/                 Mã nguồn dịch vụ (Python/FastAPI) + Dockerfile + ki�
   duyai/billing/     Gói, hạn mức, chặn chi phí bất thường
   duyai/web/         Giao diện tiếng Việt + API + tab "Trợ lý AI" trong Chatwoot
   duyai/migrations/  Lược đồ CSDL + Row-Level Security
-  tests/             81 kiểm thử tự động + kịch bản E2E Playwright + mock Chatwoot
+  tests/             82 kiểm thử tự động + kịch bản E2E Playwright + mock Chatwoot
 deploy/              docker-compose.duyai.yml, .env.example
 scripts/windows/     Kiểm tra, sao lưu, cài đặt, rollback, cập nhật (PowerShell)
 docs/                Tài liệu tiếng Việt
@@ -55,7 +55,7 @@ evidence/            Kết quả kiểm thử, ảnh chụp giao diện
 
 ## Đã kiểm chứng / chưa kiểm chứng
 
-- ✅ **81/81 kiểm thử tự động** đạt trên PostgreSQL 16 + pgvector, Redis thật, Chatwoot giả lập và model fake/hash.
+- ✅ **82/82 kiểm thử tự động** đạt trên PostgreSQL 16 + pgvector, Redis thật, Chatwoot giả lập và model fake/hash.
 - ✅ **53 tình huống chất lượng AI**: 43/43 case thường đạt, 0 critical fail, `passed=true` — `evidence/p2-live-final3.json`.
 - ✅ Backup/restore thật: Chatwoot 2 accounts / 6 conversations / 40 messages; DuyAI 2 tenants / 8 products / 9 ai_replies; Redis RDB; Rails login 200.
 - ✅ Chạy thật dịch vụ + worker, đi hết quy trình bằng trình duyệt Chromium, 17 ảnh chụp, **không có lỗi JavaScript**.
