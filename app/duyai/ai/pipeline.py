@@ -93,10 +93,11 @@ def _clean_fact(value: str) -> str:
 def _explicit_customer_facts(history: list[dict[str, Any]]) -> list[tuple[str, str]]:
     """Fact ngắn, xác định từ lời khách để pin vào prompt.
 
-    Đây là lớp bổ sung cho memory extraction chạy nền; không thay thế memory.
+    Mỗi nhãn chỉ giữ giá trị mới nhất: khách đổi địa chỉ/tên thì giá trị cũ
+    không được tiếp tục xuất hiện trong prompt. Đây là lớp bổ sung cho
+    memory extraction chạy nền; không thay thế memory.
     """
-    facts: list[tuple[str, str]] = []
-    seen: set[tuple[str, str]] = set()
+    latest: dict[str, str] = {}
     for message in history:
         if message.get("direction") != "in":
             continue
@@ -108,11 +109,8 @@ def _explicit_customer_facts(history: list[dict[str, Any]]) -> list[tuple[str, s
             value = _clean_fact(match.group(1))
             if len(value) < 2 or value.casefold() in {"đâu", "đây", "đó", "nhà", "shop", "em"}:
                 continue
-            key = (label, value.casefold())
-            if key not in seen:
-                seen.add(key)
-                facts.append((label, value))
-    return facts[:6]
+            latest[label] = value
+    return list(latest.items())[:6]
 
 
 @dataclass
