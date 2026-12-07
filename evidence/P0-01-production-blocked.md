@@ -15,8 +15,8 @@ Trạng thái: **BLOCKED — thiếu quyền truy cập DNS/Cloudflare và thôn
 
 ## Chặn cứng
 
-1. **Cloudflare API token**: `~/.cloudflared/cf-api-token` gọi API trả **9109 Invalid access token**. Không thể tạo/sửa DNS record hoặc tunnel DNS.
-2. **Tên miền**: `chat.duyai.app`, `ai.duyai.app`, `worker.duyai.app` đang **NXDOMAIN**. `duyai.app` hiện phục vụ site shopping khác (`:7862`), không phải DuyAI.
+1. **Cloudflare API token**: `~/.cloudflared/cf-api-token` gọi `GET /user/tokens/verify` trả **HTTP 401**, lỗi **`1000 Invalid API Token`** (lần kiểm tra trước trả `9109`). Không thể tạo/sửa DNS record hoặc tunnel DNS.
+2. **Tên miền**: `chat.duyai.app`, `ai.duyai.app`, `worker.duyai.app` chưa có bản ghi A (DNS Google trả status 0, danh sách answer rỗng). `duyai.app` hiện phục vụ site shopping khác (`:7862`), không phải DuyAI.
 3. **Dashboard Cloudflare**: phiên browser đang ở trang login; không có phiên hợp lệ để thao tác.
 4. **SMTP**: chưa có thông tin SMTP production để gửi email mời/khôi phục mật khẩu. Không nên mở đăng ký công khai khi chưa có email xác thực.
 
