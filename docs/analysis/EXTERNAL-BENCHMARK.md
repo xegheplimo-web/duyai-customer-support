@@ -210,11 +210,13 @@ Phần parser runtime đã được tách sang nhánh `feature/pptx-html-extract
 - `494e9fb`: test upload E2E `app/tests/test_upload_formats_e2e.py` cho PDF/DOCX/XLSX/PPTX/HTML;
   chạy qua `/kb/upload` → parser → chunk → index → `/kb/search`, kiểm tra status, evidence
   `source_ref`, tenant isolation và việc bỏ `<script>`.
-- Kết quả: **2 passed**; full suite nhánh parser **121 passed**.
+- `56faa5d`: giới hạn số entry, tổng dung lượng giải nén, kích thước slide; chặn path traversal;
+  test entry flood, slide quá lớn và HTML bỏ script/style.
+- Kết quả: **9 passed** cho test extractor/upload; full suite nhánh parser **124 passed**.
 - E2E phát hiện thiếu ràng buộc DB cho `documents.kind`; migration `004_document_formats.sql`
   bổ sung `pptx`/`html`. Đây là lý do phải chạy endpoint thật, không chỉ unit-test extractor.
-- Nhánh parser **chưa merge**: vẫn cần giới hạn giải nén/số entry/thời gian và test ZIP bomb,
-  path traversal, malformed/resource exhaustion trước khi merge runtime.
+- Nhánh parser **chưa merge**: cần review security tập trung (ZIP/resource/XML/UI rendering)
+  trước khi merge runtime.
 
 PR benchmark #16 giữ trạng thái draft; test upload E2E không thay đổi kết luận retrieval
 và không biến acceptance thành quality gate.
