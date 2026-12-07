@@ -6,11 +6,13 @@ services:
   postgres:
     image: pgvector/pgvector:pg16
     environment:
-      POSTGRES_USER: duyai_app
-      POSTGRES_PASSWORD: apppass
-      POSTGRES_DB: duyai
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    volumes:
+      - ./ci-init.sql:/docker-entrypoint-initdb.d/ci-init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U duyai_app -d duyai"]
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -30,7 +32,7 @@ services:
       DUYAI_SECRET_KEY: ci-secret-key
       DUYAI_MASTER_KEY: ${DUYAI_MASTER_KEY:?set by CI}
       DUYAI_DATABASE_URL: postgresql://duyai_app:apppass@postgres:5432/duyai
-      DUYAI_DATABASE_ADMIN_URL: postgresql://duyai_app:apppass@postgres:5432/duyai
+      DUYAI_DATABASE_ADMIN_URL: postgresql://postgres:postgres@postgres:5432/duyai
       DUYAI_REDIS_URL: redis://redis:6379/5
       DUYAI_UPLOAD_DIR: /data/uploads
       DUYAI_PUBLIC_URL: http://127.0.0.1:3100
