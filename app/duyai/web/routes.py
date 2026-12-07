@@ -9,9 +9,10 @@ from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from .. import __version__
+from .. import __version__, redis_client
 from ..ai import inbound
 from ..config import get_settings
+from ..db import scalar, system_conn
 from .auth import COOKIE, base_path, current_session, destroy_session, login_with_chatwoot_cookie, login_with_password, \
     login_with_token, set_cookie, _signer
 
@@ -158,3 +159,21 @@ async def webhook(token: str, request: Request) -> JSONResponse:
 @router.get("/healthz")
 def healthz() -> JSONResponse:
     return JSONResponse({"ok": True, "version": __version__})
+
+
+@router.get("/readyz")
+def readyz(request: Request) -> JSONResponse:
+    host = request.client.host if request.client else ""
+    if host not in ("127.0.0.1", "::1"):
+        raise HTTPException(404, "not found")
+    ok = True
+    try:
+        with system_conn() as c:
+            ok = bool(scalar(c, "SELECT 1"))
+    except Exception:  # noqa: BLE001
+        ok = False
+    try:
+        ok = bool(redis_client.get_redis().ping()) and ok
+    except Exception:  # noqa: BLE001
+        ok = False
+    return JSONResponse({"ok": ok}, status_code=200 if ok else 503)

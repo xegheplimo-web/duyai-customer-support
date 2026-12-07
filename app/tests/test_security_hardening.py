@@ -1,11 +1,17 @@
 """Kiểm thử hồi quy cho các vá bảo mật vận hành: chữ ký webhook, healthz tối thiểu và chẩn đoán quản trị."""
 from __future__ import annotations
 
+import json
+import logging
+from types import SimpleNamespace
+
 from duyai import tenants
+from duyai.ai import inbound
 from duyai.config import reset_settings_cache
 from duyai.db import rows, tenant_conn
+from duyai.web import routes
 
-from .conftest import login, send_webhook, setup_account
+from .conftest import chatwoot_signature_headers, login, send_webhook, setup_account, webhook_body
 
 
 def _conversation(cw, account_id: int, inbox: int) -> int:
@@ -83,6 +89,14 @@ def test_public_healthz_is_minimal(app_client):
     assert set(body) == {"ok", "version"}
 
 
+def test_readyz_is_loopback_only_and_returns_no_diagnostic_details(app_client):
+    assert app_client.get("/readyz").status_code == 404
+    request = SimpleNamespace(client=SimpleNamespace(host="127.0.0.1"))
+    response = routes.readyz(request)  # type: ignore[arg-type]
+    assert response.status_code == 200
+    assert json.loads(response.body) == {"ok": True}
+
+
 def test_diag_requires_authenticated_super_admin(app_client, cw, monkeypatch):
     email = "diag@shop.vn"
     setup_account(app_client, cw, 306, email)
@@ -115,3 +129,29 @@ def test_backfill_webhook_secret_restores_existing_tenant(app_client, cw):
     restored = tenants.get(tenant["id"])
     assert restored is not None
     assert tenants.webhook_secret(restored) == bot["secret"]
+
+
+def test_webhook_secrets_body_signature_and_url_token_are_not_logged(app_client, cw, monkeypatch, caplog):
+    _api, tenant, inbox = setup_account(app_client, cw, 308, "no-log@shop.vn")
+    conv = _conversation(cw, 308, inbox)
+    payload = cw.message_payload(308, conv, content="raw-body-sentinel-308")
+    body = webhook_body(payload)
+    secret = tenants.webhook_secret(tenant)
+    assert secret
+    signed = chatwoot_signature_headers(secret, body, timestamp="1765080000")
+
+    def broken_handle(*_args, **_kwargs):
+        raise RuntimeError("controlled test failure")
+
+    monkeypatch.setattr(inbound, "handle", broken_handle)
+    with caplog.at_level(logging.ERROR, logger="duyai"):
+        try:
+            r = app_client.post(f"/webhooks/chatwoot/{tenant['webhook_token']}", content=body,
+                                headers={**signed, "Content-Type": "application/json"})
+            assert r.status_code == 500
+        except RuntimeError as e:
+            assert str(e) == "controlled test failure"
+    assert tenant["webhook_token"] not in caplog.text
+    assert secret not in caplog.text
+    assert signed["X-Chatwoot-Signature"] not in caplog.text
+    assert "raw-body-sentinel-308" not in caplog.text
