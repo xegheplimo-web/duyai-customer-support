@@ -1,17 +1,25 @@
 # DuyAI Customer Support – trợ lý giao tiếp AI trên nền Chatwoot
 
+[![CI](https://github.com/xegheplimo-web/duyai-customer-support/actions/workflows/ci.yml/badge.svg)](https://github.com/xegheplimo-web/duyai-customer-support/actions/workflows/ci.yml)
+
 DuyAI là **một dịch vụ độc lập chạy cạnh Chatwoot** (không sửa mã nguồn Chatwoot). Người dùng đăng nhập bằng chính tài khoản Chatwoot, tự kết nối kênh, tải kiến thức, chỉnh cách AI giao tiếp, thử và bật AI – không cần biết API, webhook, prompt hay RAG.
+
+**Repository:** https://github.com/xegheplimo-web/duyai-customer-support (private)<br>
+**Baseline:** tag `baseline-p0-20261207` · commit `290e142`<br>
+**Trạng thái:** P0-02/P0-03 đạt nội bộ; P0-01 production đang bị chặn bởi DNS/Cloudflare/SMTP.
 
 | Bạn cần | Mở |
 |---|---|
 | Cài đặt nhanh trên Windows | [docs/05-cai-dat-van-hanh.md](docs/05-cai-dat-van-hanh.md) |
 | Hướng dẫn cho chủ shop / nhân viên | [docs/08-huong-dan-nguoi-dung.md](docs/08-huong-dan-nguoi-dung.md) |
-| Kiến trúc, luồng xử lý 13 bước, bảo mật | [docs/02-kien-truc.md](docs/02-kien-truc.md) |
+| Kiến trúc, luồng xử lý 13 bước, bảo mật | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Phản biện yêu cầu & phương án đơn giản hơn | [docs/03-phan-bien-va-de-xuat.md](docs/03-phan-bien-va-de-xuat.md) |
 | Kênh nào làm được / không làm được | [docs/04-kenh-ket-noi.md](docs/04-kenh-ket-noi.md) |
 | Nghiệm thu mục 18 + bằng chứng | [docs/06-nghiem-thu.md](docs/06-nghiem-thu.md) · [evidence/](evidence/) |
 | Kiểm tra hệ thống hiện có trước khi cài | [docs/01-kiem-tra-hien-trang.md](docs/01-kiem-tra-hien-trang.md) |
-| Lộ trình giai đoạn 2–3 | [docs/07-lo-trinh.md](docs/07-lo-trinh.md) |
+| Lộ trình và tiến độ | [docs/ROADMAP.md](docs/ROADMAP.md) · [docs/PROGRESS.md](docs/PROGRESS.md) |
+| Báo cáo kiểm thử | [docs/TEST-REPORT.md](docs/TEST-REPORT.md) |
+| Vấn đề còn mở | [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md) |
 
 ## Cài đặt trong 3 bước (Windows, Chatwoot ở `E:\chatwoot`)
 
@@ -38,7 +46,7 @@ app/                 Mã nguồn dịch vụ (Python/FastAPI) + Dockerfile + ki�
   duyai/billing/     Gói, hạn mức, chặn chi phí bất thường
   duyai/web/         Giao diện tiếng Việt + API + tab "Trợ lý AI" trong Chatwoot
   duyai/migrations/  Lược đồ CSDL + Row-Level Security
-  tests/             40 kiểm thử (nghiệm thu mục 18, API, đơn vị) + kiểm thử trình duyệt
+  tests/             62 kiểm thử tự động + kịch bản trình duyệt + mock Chatwoot
 deploy/              docker-compose.duyai.yml, .env.example
 scripts/windows/     Kiểm tra, sao lưu, cài đặt, rollback, cập nhật (PowerShell)
 docs/                Tài liệu tiếng Việt
@@ -47,6 +55,10 @@ evidence/            Kết quả kiểm thử, ảnh chụp giao diện
 
 ## Đã kiểm chứng / chưa kiểm chứng
 
-- ✅ 40/40 kiểm thử tự động đạt trên **PostgreSQL 16 + pgvector và Redis thật**, Chatwoot **giả lập** đúng các API được dùng, mô hình AI **giả lập** (để kiểm chứng lớp chặn bịa, gửi trùng, cách ly… một cách xác định).
+- ✅ **62/62 kiểm thử tự động** đạt trên PostgreSQL 16 + pgvector, Redis thật, Chatwoot giả lập và model fake/hash; JUnit tại `evidence/P0-03b-junit.xml`.
+- ✅ **50/50 tình huống chất lượng AI** đạt qua playground/API thật với model OpenRouter-compatible; 40/40 case thường, 0 critical fail — `evidence/ai-quality-report.json`.
+- ✅ Backup/restore thật: Chatwoot 2 accounts / 6 conversations / 40 messages; DuyAI 2 tenants / 8 products / 9 ai_replies; Redis RDB; Rails login 200.
 - ✅ Chạy thật dịch vụ + worker, đi hết quy trình bằng trình duyệt Chromium, 17 ảnh chụp, **không có lỗi JavaScript**.
-- ⚠️ Chưa chạy với Chatwoot v4.20.3 thật của bạn (môi trường dựng không tải được image Docker), chưa chạy script PowerShell trên Windows, chưa dựng image Docker, chưa gọi mô hình AI thật. Danh sách việc cần làm khi chạy lần đầu nằm trong [docs/06-nghiem-thu.md](docs/06-nghiem-thu.md#việc-cần-làm-khi-chạy-trên-máy-bạn).
+- ⚠️ **P0-01 production chưa hoàn tất**: Cloudflare token không hợp lệ, subdomain chưa có A record, `duyai.app` đang là site khác, chưa có SMTP. Không được coi bản nội bộ là production.
+- ⚠️ **E2E Playwright chưa tự động trong CI**; mới chạy thủ công. GitHub Actions sẽ ghi rõ NOT RUN nếu thiếu secret/môi trường.
+- ⚠️ Repo mới được làm sạch lịch sử Git trước khi push; bundle lịch sử cũ có secret không được đưa lên GitHub. Xem `docs/SECURITY.md`.

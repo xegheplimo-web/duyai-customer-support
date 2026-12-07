@@ -1,0 +1,56 @@
+# CI-only stack: PostgreSQL + pgvector, Redis, DuyAI API.
+# Không dùng cho production. Mật khẩu/khóa chỉ là giá trị test trong CI.
+name: duyai-ci
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: duyai_app
+      POSTGRES_PASSWORD: apppass
+      POSTGRES_DB: duyai
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U duyai_app -d duyai"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  duyai-api:
+    build: ../app
+    image: duyai/customer-support:ci
+    environment:
+      DUYAI_SECRET_KEY: ci-secret-key
+      DUYAI_MASTER_KEY: ${DUYAI_MASTER_KEY:?set by CI}
+      DUYAI_DATABASE_URL: postgresql://duyai_app:apppass@postgres:5432/duyai
+      DUYAI_DATABASE_ADMIN_URL: postgresql://duyai_app:apppass@postgres:5432/duyai
+      DUYAI_REDIS_URL: redis://redis:6379/5
+      DUYAI_UPLOAD_DIR: /data/uploads
+      DUYAI_PUBLIC_URL: http://127.0.0.1:3100
+      DUYAI_WEBHOOK_BASE_URL: http://127.0.0.1:3100
+      CHATWOOT_INTERNAL_URL: http://chatwoot.test
+      CHATWOOT_PUBLIC_URL: http://chatwoot.test
+      LLM_PROVIDER: fake
+      EMBED_PROVIDER: hash
+      EMBED_DIM: "64"
+      DUYAI_DEBOUNCE_SECONDS: "0"
+      MODEL_PRICES_JSON: '{"fake": [1.0, 3.0]}'
+    ports:
+      - "3100:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - duyai_ci_uploads:/data/uploads
+
+volumes:
+  duyai_ci_uploads:

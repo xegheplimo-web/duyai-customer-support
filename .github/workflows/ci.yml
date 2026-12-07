@@ -4,14 +4,32 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  test:
+  quality:
+    name: quality
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Static checks
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ruff==0.16.7
+          ruff check app/duyai app/tests --select F
+          python -m compileall -q app/duyai app/tests
+
+  integration:
+    name: integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
     services:
       postgres:
         image: pgvector/pgvector:pg16
@@ -35,25 +53,21 @@ jobs:
           --health-retries 20
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: app/requirements.txt
-
       - name: Install system dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             tesseract-ocr tesseract-ocr-vie fonts-dejavu-core
-
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r app/requirements.txt -r app/requirements-dev.txt
-
-      - name: Run test suite
+      - name: Migration, tenant isolation, webhook idempotency, retry
         working-directory: app
         env:
           TEST_PG_ADMIN: postgresql+psycopg://postgres@127.0.0.1:5433/postgres
@@ -62,30 +76,86 @@ jobs:
           LLM_PROVIDER: fake
           EMBED_PROVIDER: hash
           DUYAI_DEBOUNCE_SECONDS: "0"
-        run: python -m pytest tests -q --tb=short
+        run: |
+          python -m pytest tests -q --tb=short \
+            --junitxml=../evidence/ci-junit.xml
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-evidence
+          path: evidence/ci-junit.xml
+          if-no-files-found: warn
 
-  docker:
+  security:
+    name: security
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
-
-      - name: Build production image
-        run: docker build -t duyai/customer-support:ci app
-
-  lint:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-
+        with:
+          fetch-depth: 0
+      - name: Secret scan (full history)
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Static checks
+      - name: Dependency audit (Python 3.12)
         run: |
           python -m pip install --upgrade pip
-          python -m pip install ruff==0.16.7
-          ruff check app/duyai app/tests --select F
-          python -m compileall -q app/duyai app/tests
+          python -m pip install pip-audit==2.10.1
+          pip-audit -r app/requirements.txt --strict
+      - name: Container/filesystem vulnerability report (report-only)
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: table
+          severity: CRITICAL,HIGH
+          exit-code: "0"
+          ignore-unfixed: true
+
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production image
+        run: docker build -t duyai/customer-support:ci app
+      - name: Container startup and healthcheck
+        run: |
+          python - <<'PY' >> "$GITHUB_ENV"
+          import base64, os
+          print("DUYAI_MASTER_KEY=" + base64.urlsafe_b64encode(os.urandom(32)).decode())
+          PY
+          docker compose -p duyai-ci -f deploy/docker-compose.ci.yml up -d --wait --wait-timeout 120
+          echo "--- healthz ---"
+          curl -fsS http://127.0.0.1:3100/healthz
+          echo
+          echo "--- compose ps ---"
+          docker compose -p duyai-ci -f deploy/docker-compose.ci.yml ps
+      - name: Container logs on failure
+        if: failure()
+        run: docker compose -p duyai-ci -f deploy/docker-compose.ci.yml logs --no-color
+      - name: Stop compose
+        if: always()
+        run: docker compose -p duyai-ci -f deploy/docker-compose.ci.yml down -v
+
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: github.event_name == 'workflow_dispatch'
+    steps:
+      - name: E2E is a manual gate
+        run: |
+          echo "NOT RUN: E2E with real Chatwoot has no CI host/secret yet."
+          echo "Local browser walkthrough evidence exists; this job is intentionally manual."
+          exit 1
