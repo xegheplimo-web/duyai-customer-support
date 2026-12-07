@@ -7,7 +7,7 @@ Baseline commit: `290e142` (sau khi làm sạch lịch sử Git).
 
 | Hạng mục | Kết quả | Bằng chứng |
 |---|---|---|
-| Toàn bộ pytest | **82 passed**, 0 failed/error/skipped | log local ngày 2026-12-07 (`-o addopts=''`) |
+| Toàn bộ pytest | **83 passed**, 0 failed/error/skipped | log local ngày 2026-12-07 (`-o addopts=''`) |
 | Bộ 53 tình huống AI | **43/43 normal PASS**, 0 critical fail, `passed=true` | `evidence/p2-live-final3.json` |
 | Lint Python | `ruff check app/duyai app/tests --select F` → All checks passed | log phiên |
 | Clean checkout | `git archive HEAD` → pytest exit 0; docker build exit 0 | log phiên |

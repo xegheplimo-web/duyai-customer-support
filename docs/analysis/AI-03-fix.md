@@ -18,7 +18,7 @@ Ngày: 2026-12-07. Phạm vi: `app/duyai/ai/pipeline.py`, `app/duyai/ai/guard.py
 ## Kiểm chứng
 
 - `app/tests/test_ai_context.py`: 10 test hồi quy, RED trước khi sửa, GREEN sau khi sửa.
-- Full suite local: 82 tests pass (gồm 10 test bộ chấm ở nhánh AI-04).
+- Full suite local: 83 tests pass (gồm 10 test bộ chấm ở nhánh AI-04).
 - Live playground (container test cổng 3101, model thật): 53 case, 43/43 normal
   (100%), 0 critical fail, `passed=true`; báo cáo `evidence/p2-live-final3.json`.
 - Case #46 (giá cũ 520k) từ handoff → sent; case #31 (English) → `expect_language=en`

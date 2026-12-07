@@ -55,6 +55,12 @@ def test_pages_render(app_client, cw):
     assert app_client.get("/static/app.js").status_code == 200
 
 
+def test_login_page_does_not_offer_disabled_signup(app_client):
+    r = app_client.get("/login")
+    assert r.status_code == 200
+    assert "Đăng ký miễn phí" not in r.text
+
+
 def test_sso_from_chatwoot_cookie(app_client, cw):
     import json
     from urllib.parse import quote
