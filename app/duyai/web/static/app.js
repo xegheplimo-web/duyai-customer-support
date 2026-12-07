@@ -259,6 +259,28 @@
     Object.entries(data.templates).forEach(([k, v]) => tr.appendChild(el("button", { class: "btn" + (data.config.template === k ? " primary" : ""), type: "button", text: v,
       onclick: async () => { const r = await api("POST", "/config/template", { template: k }); data.config = { ...data.config, ...r.config }; fill(data.config);
         $$("#tplRow button").forEach((b) => b.classList.toggle("primary", b.textContent === v)); toast("Đã áp dụng mẫu \"" + v + "\" – bấm Lưu cài đặt để dùng"); } })));
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      $("#btnNlMic").disabled = true;
+      $("#btnNlMic").title = "Trình duyệt không hỗ trợ nhập giọng nói";
+    } else {
+      const rec = new SR(); rec.lang = "vi-VN"; rec.interimResults = false; rec.continuous = false;
+      let listening = false;
+      $("#btnNlMic").onclick = () => {
+        if (listening) { rec.stop(); return; }
+        try { rec.start(); } catch (_) { toast("Không mở được micro – kiểm tra quyền trình duyệt"); }
+      };
+      rec.onstart = () => { listening = true; $("#btnNlMic").textContent = "⏹ Đang nghe…"; };
+      rec.onend = () => { listening = false; $("#btnNlMic").textContent = "🎙 Nhập bằng giọng nói"; };
+      rec.onerror = () => { toast("Không nhận được giọng nói – kiểm tra micro và quyền trình duyệt"); };
+      rec.onresult = (event) => {
+        const text = Array.from(event.results).map((r) => r[0].transcript).join(" ").trim();
+        if (!text) return;
+        const field = $("#nlDesc"); field.value = (field.value ? field.value + " " : "") + text;
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+        toast("Đã nhận giọng nói – xem lại rồi bấm Tạo cấu hình");
+      };
+    }
     $("#btnNl").onclick = (e) => busy(e.target, async () => {
       const r = await api("POST", "/config/from-text", { description: $("#nlDesc").value }); data.config = r.config; fill(r.config);
       $("#nlResult").textContent = r.changed.length ? "Đã điền: " + r.changed.join(", ") + " – xem lại rồi bấm Lưu" : "Không có gì thay đổi";
@@ -273,7 +295,13 @@
       if (!r.history.length) box.appendChild(el("div", { class: "muted", text: "Chưa có thay đổi." }));
       r.history.forEach((h) => box.appendChild(el("div", { class: "row between", style: "border-bottom:1px solid var(--line);padding:6px 0" },
         el("span", { text: "Phiên bản " + h.version + " · " + (h.updated_by || "") + " · " + dt(h.created_at) }),
-        el("button", { class: "btn sm", text: "Khôi phục vào biểu mẫu", onclick: () => { data.config = h.config; fill(h.config); toast("Đã nạp phiên bản " + h.version + " – bấm Lưu để áp dụng"); } }))));
+        el("div", { class: "row" },
+          el("button", { class: "btn sm", text: "Khôi phục vào biểu mẫu", onclick: () => { data.config = h.config; fill(h.config); toast("Đã nạp phiên bản " + h.version + " – bấm Lưu để áp dụng"); } }),
+          D.isAdmin ? el("button", { class: "btn sm primary", text: "Dùng ngay", onclick: (e) => busy(e.target, async () => {
+            if (!window.confirm("Dùng ngay cấu hình phiên bản " + h.version + "?")) return;
+            const r = await api("PUT", "/config", h.config); data.config = r.config; fill(r.config);
+            toast("Đã khôi phục phiên bản " + h.version); loadHistory();
+          }) }) : null))));
     }
     loadHistory();
   }
