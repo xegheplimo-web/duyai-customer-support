@@ -14,13 +14,15 @@ Baseline commit: `290e142` (sau khi làm sạch lịch sử Git).
 | Bảo mật | 12 test P0 security pass; gitleaks lịch sử 0 finding | `evidence/P0-02-security-dr.md` |
 | Chatwoot thật | Rails login 200; 3 hội thoại; backup restore 2/6/40 | `evidence/P0-02-security-dr.md` |
 | Docker image | `duyai/customer-support:1.0.0` build + healthz `{ok:true...}` | log phiên |
+| GitHub Actions run `47748107777` | **quality PASS; integration PASS; security PASS; build PASS; e2e SKIPPED** | https://github.com/xegheplimo-web/duyai-customer-support/actions/runs/47748107777 |
+| CI pytest artifact | **62 tests, 0 failures, 0 errors, 0 skipped** | artifact `pytest-evidence/ci-junit.xml` của run trên |
 
 ## Chưa chạy / chưa xác nhận
 
-- **GitHub Actions**: workflow đã cấu hình nhưng chưa có kết quả run trên GitHub tại thời điểm ghi baseline; phải cập nhật link run thật sau khi push.
-- **E2E Playwright**: kịch bản `app/tests/e2e/ui_walkthrough.py` đã chạy thủ công trước đó; **NOT RUN trong CI**.
+- **E2E Playwright**: job `e2e` hiện là manual gate (`workflow_dispatch`) và chưa có Chatwoot host/secret trong CI; trạng thái **NOT RUN**, không phải PASS. Kịch bản local `app/tests/e2e/ui_walkthrough.py` đã chạy thủ công trước đó.
 - **AI quality với model thật trên CI**: local đã chạy thật qua OpenRouter-compatible provider; CI cần secret và ngân sách, nếu thiếu phải ghi **NOT RUN**, không được báo PASS.
 - **Chatwoot thật + domain production**: chưa có DNS/HTTPS/SMTP; xem `docs/KNOWN-ISSUES.md`.
+- **AI-01**: đang chạy điều tra trên branch `issue/ai-01-root-cause`; chưa có kết quả để nghiệm thu.
 
 ## Lệnh tái lập trên máy dev
 
