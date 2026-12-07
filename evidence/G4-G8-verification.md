@@ -54,6 +54,27 @@ Mọi báo cáo dưới đây là kết quả chạy thật trên máy hiện t�
 - Commit: `77657b3` (fix welcome template), `a64675d` (gitignore + PowerShell helper).
 - Graph gate: CRG đang index repo `hermes-agent`, không phải `F:\duyai-ai`; `head_matches_build=false`, nên **không dùng graph làm bằng chứng cho DuyAI**. Thay bằng kiểm tra callers thủ công + 44 test.
 
+### G7.1 — Vá dependency theo security scan (2026-12-07)
+
+- `pip-audit -r app/requirements.txt` trước khi sửa: **216 advisory / 5 package** (`python-multipart`, `cryptography`, `pypdf`, `pillow`, `starlette`).
+- Đã nâng pin trong `app/requirements.txt`:
+  - `fastapi 0.141.1`, `starlette 1.6.0`, `python-multipart 0.0.32`, `cryptography 50.0.1`, `pypdf 7.3.0`, `pillow 13.0.0`.
+- `pip-audit` sau khi sửa: **0 advisory, exit 0** (`evidence/pip-audit-after2.json`).
+- API tests: **16 passed**; full suite trong container image mới: **44 passed**.
+- Image mới `duyai/customer-support:1.0.0` = `sha256:6b084492246ddd27b3b0d5fcd00c22facf37340bc9117f80f9a9499bcc4f24ad`; api + worker healthy.
+- Smoke sau nâng cấp: khách hỏi đệm 1m5 → trả lời thật **450.000đ**; `ai_replies` ghi `sent`.
+
+### G7.2 — Backup/restore, restart recovery, mobile
+
+- Backup/restore DB DuyAI thật:
+  - `pg_dump -Fc duyai` → 173 KB;
+  - restore vào DB cô lập `duyai_restore_test` → **thành công**;
+  - đối chiếu `tenants=2`, `products=8`, `ai_replies=8`; sau đó xoá DB test.
+- Restart recovery: restart `duyai-api` + `duyai-worker` → cả hai **healthy**, `/healthz` **200**; số dòng DB trước/sau không đổi (`2/8/8`).
+- Mobile UI: viewport **390×844** trên Chrome thật; `scrollWidth == innerWidth` → **không tràn ngang**; ảnh chụp được lưu trong `evidence/`.
+- CI: đã thêm `.github/workflows/ci.yml` (pytest + Postgres/pgvector + Redis + Docker build). Repo **chưa có git remote** nên workflow **chưa chạy trên GitHub**; phần test/build tương đương đã chạy thật cục bộ.
+
+
 ## G8 — Hai tenant thật
 
 - Tạo Chatwoot account `DuyAI Tenant 2` (id=2), cùng admin user; DuyAI tenant 2 tạo agent bot, web inbox và KB riêng.
@@ -67,3 +88,5 @@ Mọi báo cáo dưới đây là kết quả chạy thật trên máy hiện t�
 - Chatwoot onboarding UI chưa hoàn tất nên chưa chụp tab Trợ lý AI; API xác nhận Dashboard App + Agent Bot đã tạo.
 - Một lượt câu hỏi bịa gặp lỗi JSON của model (không phải guard); đã fail-safe chuyển nhân viên. Nên bổ sung retry + log raw model response.
 - Mật khẩu/token chỉ nằm trong file local đã gitignore, không có trong git tracked files.
+- CI workflow đã có nhưng chưa chạy trên GitHub vì repo chưa có remote; `tests/e2e/ui_walkthrough.py` vẫn là script thủ công, chưa nằm trong CI.
+- Backup/restore và restart recovery đã kiểm tra; chưa kiểm tra restore toàn bộ volume Chatwoot + Redis trong một môi trường sạch.
