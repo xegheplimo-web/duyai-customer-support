@@ -6,6 +6,9 @@ Cần: mock_chatwoot_server (cổng 3000), DuyAI serve (3100) và worker đang c
 from __future__ import annotations
 
 import os
+import hashlib
+import hmac
+import json
 import subprocess
 import sys
 import tempfile
@@ -17,6 +20,8 @@ import psycopg
 from openpyxl import Workbook
 from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import sync_playwright
+
+from duyai.security import decrypt
 
 BASE = os.environ.get("E2E_BASE", "http://localhost:3100")
 MOCK = os.environ.get("E2E_MOCK", "http://localhost:3000")
@@ -177,9 +182,15 @@ def main() -> int:
         conv = state["convs"][0]
         assert httpx.get(BASE + "/healthz").json()["ok"] is True
         token = _webhook_token()
-        assert token, "không đọc được webhook token"
+        secret = _webhook_secret()
+        assert token and secret, "không đọc được webhook token/secret"
         payload = httpx.get(MOCK + "/demo/payload", params={"conv": conv, "content": "Chào shop, đệm hơi Intex 1m8 x 2m giá bao nhiêu vậy?"}).json()
-        assert httpx.post(f"{BASE}/webhooks/chatwoot/{token}", json=payload).status_code == 200
+        body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
+        ts = str(int(time.time()))
+        sig = hmac.new(secret.encode(), f"{ts}.".encode() + body, hashlib.sha256).hexdigest()
+        headers = {"Content-Type": "application/json", "X-Chatwoot-Timestamp": ts,
+                   "X-Chatwoot-Signature": f"sha256={sig}"}
+        assert httpx.post(f"{BASE}/webhooks/chatwoot/{token}", content=body, headers=headers).status_code == 200
         page.wait_for_timeout(5000)
         page.goto(f"{MOCK}/demo/conversation/{conv}")
         page.frame_locator("#app").locator("h3:has-text('Bản nháp chờ duyệt')").wait_for(timeout=15000)
@@ -230,6 +241,16 @@ def _webhook_token() -> str:
     out = subprocess.run(["psql", "-h", "/tmp", "-p", "5433", "-U", "postgres", "-d", "duyai_e2e", "-Atc",
                           "SELECT webhook_token FROM tenants WHERE chatwoot_account_id = 1"], capture_output=True, text=True)
     return out.stdout.strip()
+
+
+def _webhook_secret() -> str:
+    dsn = os.environ.get("E2E_DATABASE_URL") or os.environ.get("DUYAI_DATABASE_ADMIN_URL", "")
+    if not dsn:
+        return ""
+    dsn = dsn.replace("postgresql+psycopg://", "postgresql://")
+    with psycopg.connect(dsn) as c:
+        row = c.execute("SELECT webhook_secret_enc FROM tenants WHERE chatwoot_account_id = 1").fetchone()
+    return (decrypt(row[0]) if row and row[0] else "") or ""
 
 
 if __name__ == "__main__":
