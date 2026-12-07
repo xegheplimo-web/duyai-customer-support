@@ -6,17 +6,20 @@ Cần: mock_chatwoot_server (cổng 3000), DuyAI serve (3100) và worker đang c
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 import sys
 import time
 from pathlib import Path
 
 import httpx
+import psycopg
 from openpyxl import Workbook
 from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import sync_playwright
 
-BASE = "http://localhost:3100"
-MOCK = "http://localhost:3000"
+BASE = os.environ.get("E2E_BASE", "http://localhost:3100")
+MOCK = os.environ.get("E2E_MOCK", "http://localhost:3000")
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "evidence/screenshots")
 OUT.mkdir(parents=True, exist_ok=True)
 errors: list[str] = []
@@ -206,7 +209,12 @@ def main() -> int:
 
 
 def _webhook_token() -> str:
-    import subprocess
+    dsn = os.environ.get("E2E_DATABASE_URL") or os.environ.get("DUYAI_DATABASE_ADMIN_URL", "")
+    if dsn:
+        dsn = dsn.replace("postgresql+psycopg://", "postgresql://")
+        with psycopg.connect(dsn) as c:
+            row = c.execute("SELECT webhook_token FROM tenants WHERE chatwoot_account_id = 1").fetchone()
+        return row[0] if row else ""
     out = subprocess.run(["psql", "-h", "/tmp", "-p", "5433", "-U", "postgres", "-d", "duyai_e2e", "-Atc",
                           "SELECT webhook_token FROM tenants WHERE chatwoot_account_id = 1"], capture_output=True, text=True)
     return out.stdout.strip()

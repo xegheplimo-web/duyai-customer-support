@@ -1,0 +1,161 @@
+name: E2E (mock Chatwoot)
+
+# End-to-end Playwright gate that runs without real Chatwoot credentials.
+# The mock Chatwoot server exercises the real DuyAI API, worker, database,
+# browser UI, webhook, playground, and mobile viewport.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-mock:
+    name: e2e-mock
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6380:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: app/requirements.txt
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            tesseract-ocr tesseract-ocr-vie fonts-dejavu-core
+      - name: Install Python and browser dependencies
+        working-directory: app
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt -r requirements-dev.txt playwright==1.55.0
+          python -m playwright install --with-deps chromium
+      - name: Create isolated E2E database
+        env:
+          PGPASSWORD: ""
+        run: |
+          python - <<'PY'
+          import psycopg
+          admin = "postgresql://postgres@127.0.0.1:5433/postgres"
+          with psycopg.connect(admin, autocommit=True) as c:
+              c.execute("DROP DATABASE IF EXISTS duyai_e2e WITH (FORCE)")
+              c.execute("CREATE DATABASE duyai_e2e")
+              row = c.execute("SELECT 1 FROM pg_roles WHERE rolname='duyai_app'").fetchone()
+              if not row:
+                  c.execute("CREATE ROLE duyai_app LOGIN PASSWORD 'apppass' NOSUPERUSER NOCREATEDB NOCREATEROLE")
+          with psycopg.connect("postgresql://postgres@127.0.0.1:5433/duyai_e2e", autocommit=True) as c:
+              for ext in ("vector", "unaccent", "pg_trgm"):
+                  c.execute(f"CREATE EXTENSION IF NOT EXISTS {ext}")
+              c.execute("GRANT ALL ON SCHEMA public TO duyai_app")
+          PY
+      - name: Migrate E2E database
+        working-directory: app
+        env:
+          DUYAI_SECRET_KEY: e2e-secret-key
+          DUYAI_MASTER_KEY: MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=
+          DUYAI_DATABASE_URL: postgresql://duyai_app:apppass@127.0.0.1:5433/duyai_e2e
+          DUYAI_DATABASE_ADMIN_URL: postgresql://postgres@127.0.0.1:5433/duyai_e2e
+          DUYAI_REDIS_URL: redis://127.0.0.1:6380/15
+          DUYAI_UPLOAD_DIR: /tmp/duyai-e2e-uploads
+          DUYAI_PUBLIC_URL: http://127.0.0.1:3100
+          DUYAI_WEBHOOK_BASE_URL: http://127.0.0.1:3100
+          CHATWOOT_INTERNAL_URL: http://127.0.0.1:3000
+          CHATWOOT_PUBLIC_URL: http://127.0.0.1:3000
+          LLM_PROVIDER: fake
+          EMBED_PROVIDER: hash
+          EMBED_DIM: "64"
+          DUYAI_DEBOUNCE_SECONDS: "0"
+        run: python -m duyai.cli migrate
+      - name: Start mock Chatwoot and DuyAI
+        working-directory: app
+        env:
+          DUYAI_SECRET_KEY: e2e-secret-key
+          DUYAI_MASTER_KEY: MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=
+          DUYAI_DATABASE_URL: postgresql://duyai_app:apppass@127.0.0.1:5433/duyai_e2e
+          DUYAI_DATABASE_ADMIN_URL: postgresql://postgres@127.0.0.1:5433/duyai_e2e
+          DUYAI_REDIS_URL: redis://127.0.0.1:6380/15
+          DUYAI_UPLOAD_DIR: /tmp/duyai-e2e-uploads
+          DUYAI_PUBLIC_URL: http://127.0.0.1:3100
+          DUYAI_WEBHOOK_BASE_URL: http://127.0.0.1:3100
+          CHATWOOT_INTERNAL_URL: http://127.0.0.1:3000
+          CHATWOOT_PUBLIC_URL: http://127.0.0.1:3000
+          LLM_PROVIDER: fake
+          EMBED_PROVIDER: hash
+          EMBED_DIM: "64"
+          DUYAI_DEBOUNCE_SECONDS: "0"
+          PANEL_URL: http://127.0.0.1:3100/panel
+          MOCK_PORT: "3000"
+          PORT: "3100"
+          WEB_WORKERS: "2"
+        run: |
+          mkdir -p /tmp/duyai-e2e-uploads
+          nohup python -m tests.e2e.mock_chatwoot_server > /tmp/mock-chatwoot.log 2>&1 &
+          nohup python -m duyai.cli serve > /tmp/duyai-api.log 2>&1 &
+          nohup python -m duyai.cli worker > /tmp/duyai-worker.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3100/healthz >/tmp/healthz.json 2>/dev/null; then break; fi
+            sleep 2
+          done
+          cat /tmp/healthz.json
+          curl -fsS http://127.0.0.1:3100/healthz
+      - name: Run Playwright walkthrough
+        working-directory: app
+        env:
+          E2E_BASE: http://127.0.0.1:3100
+          E2E_MOCK: http://127.0.0.1:3000
+          E2E_DATABASE_URL: postgresql://postgres@127.0.0.1:5433/duyai_e2e
+          DUYAI_SECRET_KEY: e2e-secret-key
+          DUYAI_MASTER_KEY: MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=
+          DUYAI_DATABASE_URL: postgresql://duyai_app:apppass@127.0.0.1:5433/duyai_e2e
+          DUYAI_DATABASE_ADMIN_URL: postgresql://postgres@127.0.0.1:5433/duyai_e2e
+          DUYAI_REDIS_URL: redis://127.0.0.1:6380/15
+          DUYAI_UPLOAD_DIR: /tmp/duyai-e2e-uploads
+          DUYAI_PUBLIC_URL: http://127.0.0.1:3100
+          DUYAI_WEBHOOK_BASE_URL: http://127.0.0.1:3100
+          CHATWOOT_INTERNAL_URL: http://127.0.0.1:3000
+          CHATWOOT_PUBLIC_URL: http://127.0.0.1:3000
+          LLM_PROVIDER: fake
+          EMBED_PROVIDER: hash
+          EMBED_DIM: "64"
+          DUYAI_DEBOUNCE_SECONDS: "0"
+        run: python -m tests.e2e.ui_walkthrough ../evidence/e2e-ci
+      - name: Upload E2E evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: evidence/e2e-ci
+          if-no-files-found: warn
+      - name: Server logs on failure
+        if: failure()
+        run: |
+          echo '--- mock chatwoot ---'; tail -100 /tmp/mock-chatwoot.log || true
+          echo '--- duyai api ---'; tail -100 /tmp/duyai-api.log || true
+          echo '--- duyai worker ---'; tail -100 /tmp/duyai-worker.log || true
+      - name: Stop test servers
+        if: always()
+        run: pkill -f 'duyai.cli|mock_chatwoot_server' || true
