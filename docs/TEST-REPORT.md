@@ -7,20 +7,19 @@ Baseline commit: `290e142` (sau khi làm sạch lịch sử Git).
 
 | Hạng mục | Kết quả | Bằng chứng |
 |---|---|---|
-| Toàn bộ pytest | **62 passed**, 0 failed/error/skipped | `evidence/P0-03b-junit.xml` |
-| Bộ 50 tình huống AI | **50/50 PASS**; normal 40/40; critical 0 fail | `evidence/ai-quality-report.json` |
+| Toàn bộ pytest | **83 passed**, 0 failed/error/skipped | log local ngày 2026-12-07 (`-o addopts=''`) |
+| Bộ 53 tình huống AI | **43/43 normal PASS**, 0 critical fail, `passed=true` | `evidence/p2-live-final3.json` |
 | Lint Python | `ruff check app/duyai app/tests --select F` → All checks passed | log phiên |
 | Clean checkout | `git archive HEAD` → pytest exit 0; docker build exit 0 | log phiên |
 | Bảo mật | 12 test P0 security pass; gitleaks lịch sử 0 finding | `evidence/P0-02-security-dr.md` |
 | Chatwoot thật | Rails login 200; 3 hội thoại; backup restore 2/6/40 | `evidence/P0-02-security-dr.md` |
 | Docker image | `duyai/customer-support:1.0.0` build + healthz `{ok:true...}` | log phiên |
-| GitHub Actions run `47749847352` | **quality PASS; integration PASS; security PASS; build PASS; e2e SKIPPED; ai-quality SKIPPED** | https://github.com/xegheplimo-web/duyai-customer-support/actions/runs/47749847352 |
-| CI pytest artifact | **62 tests, 0 failures, 0 errors, 0 skipped** | artifact `pytest-evidence/ci-junit.xml` của run trên |
+| GitHub Actions run `47772200001` | **e2e-mock PASS 2m33s**; run `47772199994`: quality/integration/security/build PASS | https://github.com/xegheplimo-web/duyai-customer-support/pull/13 |
 
 ## Chưa chạy / chưa xác nhận
 
-- **E2E Playwright**: job `e2e` hiện là manual gate (`workflow_dispatch` + `E2E_ENABLED`) và chưa có Chatwoot host/secret trong CI; trạng thái **NOT RUN**, không phải PASS. Kịch bản local `app/tests/e2e/ui_walkthrough.py` đã chạy thủ công trước đó.
-- **AI quality với model thật trên CI**: job `ai-quality` là manual gate (`AI_QUALITY_ENABLED`); chưa cấu hình secret/phiên DuyAI; trạng thái **NOT RUN**. Local đã chạy thật 50/50 qua OpenRouter-compatible provider; không báo PASS cho CI.
+- **E2E Playwright**: đã tự động trong CI bằng mock Chatwoot (`e2e-mock`); run `47772200001` PASS; desktop + mobile 390×844. Chưa chạy với Chatwoot production/secret thật.
+- **AI quality với model thật trên CI**: job `ai-quality` là manual gate; chưa cấu hình secret/phiên DuyAI; trạng thái **NOT RUN**. Local đã chạy thật 53 case: 43/43 trên KB test, 42/43 trên KB production (thiếu 99×190), 0 critical.
 - **Chatwoot thật + domain production**: chưa có DNS/HTTPS/SMTP; xem `docs/KNOWN-ISSUES.md`.
 - **AI-01**: đã có báo cáo root cause (`bb2cb27`, PR #10); trạng thái READY_FOR_REVIEW; chưa merge và chưa sửa AI Engine.
 

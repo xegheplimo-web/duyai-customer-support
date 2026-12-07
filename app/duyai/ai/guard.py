@@ -26,6 +26,10 @@ TOPIC_FAMILIES: dict[str, dict[str, Any]] = {
 }
 DEFERRAL = ["kiem tra lai", "xac nhan lai", "bao lai", "phan hoi lai", "chuyen cho", "nhan vien", "chua co thong tin",
             "chua ro", "hoi lai", "lien he", "chua the", "khong co thong tin", "chua co du", "de em kiem tra", "se kiem tra"]
+CORRECTION_MARKERS = ("gia cu", "thong tin cu", "chua cap nhat", "da bi thay the", "nguon khac",
+                      "khong phai", "khong dung", "khong con", "truoc day", "sai gia", "khong chinh xac")
+CURRENT_PRICE_MARKERS = ("gia hien tai", "gia moi", "hien tai", "dang ban", "gia ban", "chi con",
+                         "gia niem yet", "gia chinh thuc")
 SOURCE_ONLY_UNITS = {"%", "thang", "nam", "ngay", "gio", "tuan"}
 LEAK_MARKERS = ["TASK:", "QUY TẮC BẮT BUỘC", "### KIẾN THỨC", "used_sources"]
 
@@ -40,7 +44,36 @@ class GuardResult:
 
 
 def _sentences(text: str) -> list[str]:
-    return [s.strip() for s in re.split(r"(?<=[.!?\n])\s+", text or "") if s.strip()]
+    return [s.strip() for s in re.split(r"(?<=[.!?;\n])\s+", text or "") if s.strip()]
+
+
+def _is_correction(sentence: str) -> bool:
+    s = strip_accents(sentence)
+    return any(marker in s for marker in CORRECTION_MARKERS)
+
+
+def _is_current_price(sentence: str) -> bool:
+    s = strip_accents(sentence)
+    return any(marker in s for marker in CURRENT_PRICE_MARKERS)
+
+
+def _clauses(sentence: str) -> list[str]:
+    """Tách mệnh đề để một dấu hiệu đính chính không miễn trừ số tiền ở mệnh đề khác."""
+    parts = re.split(r"[,;()]|\b(?:nhung|tuy nhien)\b", sentence or "", flags=re.I)
+    return [p.strip() for p in parts if p.strip()]
+
+
+def _all_mentions_corrected(value: Decimal, reply: str) -> bool:
+    """Chỉ miễn trừ khi MỌI lần xuất hiện của số tiền đều bị đính chính, không phải giá hiện tại."""
+    seen = 0
+    for sentence in _sentences(reply):
+        for clause in _clauses(sentence):
+            if value not in find_money(clause):
+                continue
+            seen += 1
+            if not _is_correction(clause) or _is_current_price(clause):
+                return False
+    return seen > 0
 
 
 def _phrases(s: str | None) -> list[str]:
@@ -65,9 +98,17 @@ def check(reply: str, *, trusted_texts: list[str], customer_texts: list[str], cf
     unit_claims = find_unit_numbers(reply)
     source_only = money_claims | {v for v, u in unit_claims if u in SOURCE_ONLY_UNITS}
     for v in sorted(source_only):
-        if v not in allowed_source and Decimal(int(v)) not in allowed_source:
-            issues.append({"type": "unsupported_number",
-                           "message": f"Con số {_fmt(v)} không có trong kiến thức đã xác nhận (giá/khuyến mại/thời hạn không được tự đưa ra)"})
+        if v in allowed_source or Decimal(int(v)) in allowed_source:
+            continue
+        # Khách đã tự nêu một con số (thường là giá cũ) và câu trả lời chỉ
+        # đính chính/nhắc lại nó: không được biến nó thành giá hiện hành,
+        # nhưng cũng không chặn oan câu đúng.
+        in_customer = v in allowed_any or Decimal(int(v)) in allowed_any
+        corrected = _all_mentions_corrected(v, reply)
+        if in_customer and corrected:
+            continue
+        issues.append({"type": "unsupported_number",
+                       "message": f"Con số {_fmt(v)} không có trong kiến thức đã xác nhận (giá/khuyến mại/thời hạn không được tự đưa ra)"})
     for v in sorted(claim_numbers(reply) - source_only):
         if v not in allowed_any:
             issues.append({"type": "unsupported_number", "message": f"Con số {_fmt(v)} không có trong nguồn dữ liệu"})

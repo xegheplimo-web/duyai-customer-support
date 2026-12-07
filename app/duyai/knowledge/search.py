@@ -173,6 +173,6 @@ def _mask_stale(text: str, stale: set[Decimal]) -> str:
     def repl(m: re.Match) -> str:
         v = parse_money_match(m)
         if v is not None and Decimal(v).quantize(Decimal(1)) in stale and (m.group("unit") or re.fullmatch(r"\d{1,3}([.,\s]\d{3})+", m.group("num").strip())):
-            return "[GIÁ CŨ/CHƯA XÁC NHẬN – KHÔNG DÙNG]"
+            return "[GIÁ CŨ ĐÃ BỊ THAY THẾ – BỎ QUA HOÀN TOÀN]"
         return m.group(0)
     return _MONEY_RE.sub(repl, text)
