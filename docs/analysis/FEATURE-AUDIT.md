@@ -5,7 +5,7 @@ không đánh giá theo mô tả trong tài liệu.
 
 | Chức năng | Trạng thái | Bằng chứng / khoảng trống |
 |---|---|---|
-| Webhook Chatwoot → pipeline → gửi trả lời | DONE | `tests/e2e/mock_chatwoot_server.py` + `ui_walkthrough.py`; e2e-mock CI run `47766271961` PASS (assert có tin gửi thật) |
+| Webhook Chatwoot → pipeline → gửi trả lời | DONE | `tests/e2e/mock_chatwoot_server.py` + `ui_walkthrough.py`; e2e-mock CI run `47769150543` PASS (assert có tin gửi thật) |
 | Chống gửi trùng / debounce | DONE | `test_integration.py`, `test_unit.py`; e2e chat hai lượt |
 | Giữ ngữ cảnh nhiều lượt | DONE nội bộ | `test_ai_context.py`; prompt giữ 30 tin; PR #12 |
 | Cập nhật fact khách khi đổi tên/địa chỉ | DONE nội bộ | Test mới `test_customer_facts_use_latest_value_for_each_label`; mỗi nhãn lấy giá trị mới nhất |

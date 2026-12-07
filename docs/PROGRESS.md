@@ -12,12 +12,12 @@ Baseline GitHub: tag `baseline-p0-20261207`, commit `290e142` (sau khi làm sạ
 | P0-03 quality 53 case | PASS nội bộ (P1+P2) | 43/43 normal, 0 critical fail; `evidence/p2-live-final3.json` |
 | P0-01 production | BLOCKED | Thiếu Cloudflare token/DNS/SMTP; xem `evidence/P0-01-production-blocked.md` |
 | GitHub Issues | DONE | #2–#9: P0-01..03, AI-01..05; https://github.com/xegheplimo-web/duyai-customer-support/issues |
-| GitHub Actions | PASS (E2E mock; AI Quality skipped) | run `47763286167`: `e2e-mock` PASS 2m21s; quality/integration/security/build PASS |
+| GitHub Actions | PASS (E2E mock; AI Quality skipped) | run `47769150543`: `e2e-mock` PASS 2m8s; quality/integration/security/build PASS |
 | Branch protection | ON | PR bắt buộc; 5 required checks (quality/integration/security/build/e2e-mock); strict; no force push/delete; conversation resolution; review count 0 vì repo solo, owner duyệt thủ công |
-| E2E Playwright CI | PASS (mock Chatwoot) | `.github/workflows/e2e.yml`, run `47763286167`; Chromium desktop + 390×844, 17 ảnh artifact; không dùng secret thật |
+| E2E Playwright CI | PASS (mock Chatwoot) | `.github/workflows/e2e.yml`, run `47769150543`; Chromium desktop + 390×844, 17 ảnh artifact; không dùng secret thật |
 | AI-01 Root Cause Analysis | READY_FOR_REVIEW | Issue #5; commit `bb2cb27`; PR #10; 5 case CONFIRMED; chưa merge |
 | AI-04 Conversation Benchmark | READY_FOR_REVIEW | PR #11; runner chỉ chấm action `reply`, 53 case, test 10/10; live 43/43 |
-| AI-03 Memory & Context | READY_FOR_REVIEW | PR #12; 9 test hồi quy; live 43/43 normal, 0 critical fail |
+| AI-03 Memory & Context | READY_FOR_REVIEW | PR #12; 10 test hồi quy; live 53 case, 42/43 normal trên KB production (0 critical), 43/43 trên KB test |
 | AI-02 Pydantic AI | DEFER | Chưa có bằng chứng framework là nguyên nhân; chỉ POC sau AI-03 |
 | AI-05 Playground UI | PASS nội bộ (không tái hiện lỗi) | Chromium desktop + 390px: không tràn ngang, control hiển thị; xem Issue #9 |
 | AI Quality CI | NOT RUN | Job `ai-quality` là manual gate; chưa có secret/phiên DuyAI trong CI |
