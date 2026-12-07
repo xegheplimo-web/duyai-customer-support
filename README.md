@@ -19,6 +19,7 @@ DuyAI là **một dịch vụ độc lập chạy cạnh Chatwoot** (không sử
 | Kiểm tra hệ thống hiện có trước khi cài | [docs/01-kiem-tra-hien-trang.md](docs/01-kiem-tra-hien-trang.md) |
 | Lộ trình và tiến độ | [docs/ROADMAP.md](docs/ROADMAP.md) · [docs/PROGRESS.md](docs/PROGRESS.md) |
 | Báo cáo kiểm thử | [docs/TEST-REPORT.md](docs/TEST-REPORT.md) |
+| Dữ liệu kiểm thử tiếng Việt từ nguồn ngoài | [docs/analysis/EXTERNAL-BENCHMARK.md](docs/analysis/EXTERNAL-BENCHMARK.md) |
 | Vấn đề còn mở | [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md) |
 
 ## Cài đặt trong 3 bước (Windows, Chatwoot ở `E:\chatwoot`)
@@ -46,7 +47,7 @@ app/                 Mã nguồn dịch vụ (Python/FastAPI) + Dockerfile + ki�
   duyai/billing/     Gói, hạn mức, chặn chi phí bất thường
   duyai/web/         Giao diện tiếng Việt + API + tab "Trợ lý AI" trong Chatwoot
   duyai/migrations/  Lược đồ CSDL + Row-Level Security
-  tests/             83 kiểm thử tự động + kịch bản E2E Playwright + mock Chatwoot
+  tests/             130 kiểm thử tự động + kịch bản E2E Playwright + mock Chatwoot
 deploy/              docker-compose.duyai.yml, .env.example
 scripts/windows/     Kiểm tra, sao lưu, cài đặt, rollback, cập nhật (PowerShell)
 docs/                Tài liệu tiếng Việt
@@ -55,7 +56,7 @@ evidence/            Kết quả kiểm thử, ảnh chụp giao diện
 
 ## Đã kiểm chứng / chưa kiểm chứng
 
-- ✅ **82/83 kiểm thử tự động** đạt trên PostgreSQL 16 + pgvector, Redis thật, Chatwoot giả lập và model fake/hash.
+- ✅ **130 kiểm thử tự động** đạt trên PostgreSQL 16 + pgvector, Redis thật, Chatwoot giả lập và model fake/hash; 1 benchmark đầy đủ bị skip có chủ đích (bật bằng `DUYAI_RUN_EXTERNAL_FULL=1`).
 - ✅ **53 tình huống chất lượng AI**: 43/43 case thường đạt trên KB test đầy đủ; lần chạy code hiện tại trên KB production 42/43 (thiếu 99×190), 0 critical fail, `passed=true` — `evidence/p2-live-final3.json` / `p2-live-final4.json`.
 - ✅ Backup/restore thật: Chatwoot 2 accounts / 6 conversations / 40 messages; DuyAI 2 tenants / 8 products / 9 ai_replies; Redis RDB; Rails login 200.
 - ✅ Chạy thật dịch vụ + worker, đi hết quy trình bằng trình duyệt Chromium, 17 ảnh chụp, **không có lỗi JavaScript**.

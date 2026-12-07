@@ -4,6 +4,8 @@ deploy/last-backup.txt
 *.pyc
 .pytest_cache/
 .venv-test/
+testdata/external/
+testdata/generated/
 bao-cao-kiem-tra-*.txt
 evidence/.dy-*
 evidence/.cw-cookies
