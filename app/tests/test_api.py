@@ -149,8 +149,8 @@ def test_welcome_template_does_not_take_over_or_block_first_reply(app_client, cw
     contact = cw.add_contact(115, "Khách mới")
     conv = cw.add_conversation(115, inbox, contact)
     # Chatwoot gửi 2 tin template chào sau khi tạo hội thoại; sender_id rỗng.
-    for text in ("Give the team a way to reach you.", "Get notified by email"):
-        p = cw.message_payload(115, conv, content=text, kind="template", sender_type="user",
+    for msg in ("Give the team a way to reach you.", "Get notified by email"):
+        p = cw.message_payload(115, conv, content=msg, kind="template", sender_type="user",
                                sender_id=999)
         p["sender"]["id"] = None
         send_webhook(app_client, t, p)

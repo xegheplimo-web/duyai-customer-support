@@ -72,3 +72,20 @@ jobs:
 
       - name: Build production image
         run: docker build -t duyai/customer-support:ci app
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Static checks
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ruff==0.16.7
+          ruff check app/duyai app/tests --select F
+          python -m compileall -q app/duyai app/tests

@@ -20,6 +20,7 @@ TOPIC_FAMILIES: dict[str, dict[str, Any]] = {
     "promotion": {"label": "khuyến mại", "kw": ["khuyen mai", "giam gia", "uu dai", "tang kem", "qua tang", "voucher", "ma giam", "freeship", "flash sale", "chiet khau"]},
     "warranty": {"label": "bảo hành / đổi trả", "kw": ["bao hanh", "doi tra", "hoan tien", "doi moi", "1 doi 1"]},
     "shipping": {"label": "giao hàng", "kw": ["giao hang", "van chuyen", "phi ship", "ship cod", "giao trong", "giao tan noi", "mien phi giao", "cod"]},
+    "payment": {"label": "thanh toán", "kw": ["thanh toan khi nhan", "tra tien khi nhan", "chuyen khoan", "the tin dung", "vi dien tu", "hoa don", "vat"]},
     "stock": {"label": "tồn kho", "kw": ["con hang", "het hang", "ton kho", "san hang", "con san", "con nhieu", "chi con"]},
     "commitment": {"label": "cam kết", "kw": ["cam ket", "dam bao 100", "bao dam", "boi thuong"]},
 }

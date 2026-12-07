@@ -37,6 +37,7 @@ log = logging.getLogger("duyai.pipeline")
 
 COMPLAINT_WORDS = ["lua dao", "buc minh", "that vong", "te qua", "qua te", "khieu nai", "boc phot", "khong hai long",
                    "lam an kieu gi", "toi se kien", "den bu", "boi thuong", "phan nan"]
+ORDER_CHANGE_WORDS = ["huy don", "doi dia chi", "thay doi dia chi", "hoan tien", "doi don", "sua don"]
 FALLBACK_REPLY = "Dạ em xin phép kiểm tra lại thông tin chính xác và phản hồi {address} ngay ạ."
 LENGTH_GUIDE = {"short": "Trả lời ngắn gọn 1-3 câu.", "medium": "Trả lời vừa đủ, tối đa 5-6 câu.",
                 "long": "Có thể trả lời chi tiết, chia ý rõ ràng."}
@@ -315,6 +316,8 @@ def generate(tenant: dict[str, Any], *, conversation_id: int | None, contact_id:
             pre_reason = "Khách yêu cầu gặp nhân viên"
     if not pre_reason and handoff_cfg.get("on_complaint", True) and _matches_any(q_norm, COMPLAINT_WORDS):
         pre_reason = "Khách phàn nàn / bức xúc"
+    if not pre_reason and _matches_any(q_norm, ORDER_CHANGE_WORDS):
+        pre_reason = "Yêu cầu thay đổi/hủy đơn cần nhân viên xử lý"
     if not pre_reason and conversation_id and not dry_run and mode == "auto":
         pre_reason = _loop_check(tid, conversation_id, batch, history, eff)
 
