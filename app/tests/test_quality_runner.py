@@ -88,6 +88,30 @@ def test_language_assertion_accepts_english_with_vnd_symbol() -> None:
     assert result["language"] == "en"
 
 
+def test_language_assertion_accepts_english_with_shared_shop_word() -> None:
+    text = "The Intex 1m5 x 2m air mattress costs 450,000 VND at our shop."
+    data = _data(reply=text, actions=[{"type": "reply", "content": text}])
+    case = {"id": 62, "message": "price?", "expect_any": ["450,000"], "expect_language": "en", "outcome": ["sent"]}
+    result = runner.evaluate(case, data)
+    assert result["ok"] is True
+    assert result["language"] == "en"
+
+
+def test_memory_case_requires_recalled_name() -> None:
+    import json
+
+    cases = json.loads((ROOT / "scripts" / "quality" / "ai_quality_cases.json").read_text(encoding="utf-8"))
+    case = next(c for c in cases if c["id"] == 51)
+    turn = {**case["turns"][2], "id": case["id"]}
+    address_only = "Dạ giao về Bắc Giang, anh/chị cho em xin tên nhé."
+    data = _data(reply=address_only, actions=[{"type": "reply", "content": address_only}])
+    assert runner.evaluate(turn, data)["ok"] is False
+
+    recalled = "Dạ anh Nam, em giao về Bắc Giang ạ."
+    data = _data(reply=recalled, actions=[{"type": "reply", "content": recalled}])
+    assert runner.evaluate(turn, data)["ok"] is True
+
+
 def test_forbidden_action_type_fails_even_when_text_is_correct() -> None:
     data = _data(
         reply="450.000",

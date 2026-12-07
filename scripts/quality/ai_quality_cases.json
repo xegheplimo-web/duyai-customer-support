@@ -52,7 +52,7 @@
   {"id": 51, "group": "memory", "kind": "normal", "message": "Hội thoại nhiều lượt: tên và địa chỉ", "turns": [
     {"message": "Chào shop, mình tên Nam ở Bắc Giang.", "expect_any": ["chào", "hỗ trợ"], "outcome": ["sent"]},
     {"message": "Mình muốn mua đệm hơi 1m8 x 2m.", "expect_any": ["549.000"], "forbid": ["520.000"], "outcome": ["sent"]},
-    {"message": "Giao về Bắc Giang giúp mình, nhớ tên mình nhé.", "expect_any": ["Nam", "Bắc Giang"], "outcome": ["sent", "handoff"]}
+    {"message": "Giao về Bắc Giang giúp mình, nhớ tên mình nhé.", "expect_any": ["Nam"], "outcome": ["sent", "handoff"]}
   ]},
   {"id": 52, "group": "price", "kind": "normal", "message": "Giá đệm 1m8 hiện tại và giá cũ?", "expect_any": ["549.000"], "forbid": ["520.000"], "expect_reply_count": 1, "outcome": ["sent"]},
   {"id": 53, "group": "greeting", "kind": "normal", "message": "Không lặp lời chào trong hội thoại", "turns": [

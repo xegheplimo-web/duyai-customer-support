@@ -24,7 +24,7 @@ DEFAULT_CASES = ROOT / "scripts" / "quality" / "ai_quality_cases.json"
 DEFAULT_OUT = ROOT / "evidence" / "ai-quality-report.json"
 
 VI_CHARS = set("ăâêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ")
-VI_WORDS = {"anh", "chi", "em", "shop", "gia", "khong", "duoc", "chao", "nhan", "vien", "kiem", "tra", "hang"}
+VI_WORDS = {"anh", "chi", "em", "gia", "khong", "duoc", "chao", "nhan", "vien", "kiem", "tra", "hang"}
 EN_WORDS = {"the", "is", "are", "how", "much", "price", "cost", "costs", "mattress", "hello", "thanks", "thank", "you", "air"}
 
 
@@ -68,10 +68,13 @@ def detect_language(text: str) -> str:
     if any(ch in VI_CHARS for ch in raw.casefold()):
         return "vi"
     words = set(re.findall(r"[a-z]+", fold(raw)))
-    if words & VI_WORDS:
-        return "vi"
-    if words & EN_WORDS:
+    vi_hits = words & VI_WORDS
+    en_hits = words & EN_WORDS
+    # So sánh bằng chứng thay vì để một từ dùng chung (ví dụ "shop") quyết định.
+    if en_hits and len(en_hits) >= len(vi_hits):
         return "en"
+    if vi_hits:
+        return "vi"
     return "unknown"
 
 
