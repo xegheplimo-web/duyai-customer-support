@@ -54,7 +54,7 @@
     handoff: ["Chuyển nhân viên", "warn"], blocked: ["Đã chặn (thiếu căn cứ)", "bad"], skipped: ["Bỏ qua", ""], error: ["Lỗi", "bad"], pending: ["Đang xử lý", ""] };
   const PSTATUS = { active: ["Đang dùng", "ok"], needs_review: ["Cần xem lại", "warn"], conflict: ["Mâu thuẫn", "bad"], superseded: ["Đã thay thế", ""], disabled: ["Đã tắt", ""] };
   const DSTATUS = { queued: ["Chờ xử lý", ""], processing: ["Đang xử lý…", "info"], ready: ["Hoàn tất", "ok"], error: ["Lỗi", "bad"], superseded: ["Đã thay thế", ""] };
-  const KIND = { image: "Ảnh", pdf: "PDF", docx: "Word", xlsx: "Excel", csv: "CSV", txt: "TXT", text: "Văn bản" };
+  const KIND = { image: "Ảnh", pdf: "PDF", docx: "Word", xlsx: "Excel", pptx: "PowerPoint", html: "HTML", csv: "CSV", txt: "TXT", text: "Văn bản" };
   const badge = (pair) => el("span", { class: "badge " + (pair[1] || ""), text: pair[0] });
 
   // menu & chuyển tài khoản

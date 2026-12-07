@@ -78,8 +78,8 @@ Không đạt ⇒ Tự động: gửi câu "em kiểm tra lại" + chuyển nhâ
 ## Kho kiến thức (mục 4–5)
 
 ```
-Tải lên (ảnh, PDF, Word, Excel, CSV, TXT, văn bản) → kiểm tra định dạng thật + dung lượng + hạn mức → SHA-256 (trùng tệp)
-→ đọc: PDF chữ / PDF scan→ảnh; Word đoạn + bảng; Excel/CSV nhận cột (tên, giá, kích thước, chất liệu…)
+Tải lên (ảnh, PDF, Word, Excel, PowerPoint, HTML, CSV, TXT, văn bản) → kiểm tra định dạng thật + dung lượng + hạn mức → SHA-256 (trùng tệp)
+→ đọc: PDF chữ / PDF scan→ảnh; Word đoạn + bảng; Excel/CSV nhận cột (tên, giá, kích thước, chất liệu…); PowerPoint theo slide; HTML bỏ script/style
 → ảnh: mô hình đọc ảnh (vision) → nếu không có: OCR Tesseract tiếng Việt
 → mô hình trích xuất JSON sản phẩm (tên, thương hiệu, danh mục, kích thước, giá, chất liệu, thuộc tính, công dụng, vị trí nguồn)
 → kiểm tra chéo: giá mô hình đọc phải xuất hiện trong văn bản gốc, nếu không → "Cần xem lại"

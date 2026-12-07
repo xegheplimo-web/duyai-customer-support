@@ -5,7 +5,10 @@ import csv
 import io
 import logging
 import re
+import xml.etree.ElementTree as ET
+import zipfile
 from dataclasses import dataclass, field
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
@@ -15,12 +18,14 @@ log = logging.getLogger("duyai.extract")
 
 EXT_KIND = {
     ".png": "image", ".jpg": "image", ".jpeg": "image", ".webp": "image", ".gif": "image", ".bmp": "image",
-    ".pdf": "pdf", ".docx": "docx", ".xlsx": "xlsx", ".xlsm": "xlsx", ".csv": "csv", ".txt": "txt", ".md": "txt",
+    ".pdf": "pdf", ".docx": "docx", ".xlsx": "xlsx", ".xlsm": "xlsx", ".pptx": "pptx",
+    ".html": "html", ".htm": "html", ".csv": "csv", ".txt": "txt", ".md": "txt",
 }
 MAGIC = {
     "pdf": [b"%PDF"],
     "docx": [b"PK\x03\x04"],
     "xlsx": [b"PK\x03\x04"],
+    "pptx": [b"PK\x03\x04"],
     "image": [b"\x89PNG", b"\xff\xd8\xff", b"RIFF", b"GIF8", b"BM"],
 }
 
@@ -43,7 +48,7 @@ def detect_kind(filename: str, data: bytes) -> str:
     ext = Path(filename or "").suffix.lower()
     kind = EXT_KIND.get(ext)
     if not kind:
-        raise UnsupportedFile(f"Không hỗ trợ định dạng {ext or '(không có đuôi)'}. Hỗ trợ: ảnh, PDF, Word (.docx), Excel (.xlsx), CSV, TXT.")
+        raise UnsupportedFile(f"Không hỗ trợ định dạng {ext or '(không có đuôi)'}. Hỗ trợ: ảnh, PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), HTML, CSV, TXT.")
     sigs = MAGIC.get(kind)
     if sigs and not any(data.startswith(s) for s in sigs):
         raise UnsupportedFile("Nội dung tệp không khớp với đuôi tệp (tệp hỏng hoặc bị đổi tên).")
@@ -87,6 +92,10 @@ def extract(kind: str, data: bytes) -> list[Segment]:
         return _docx(data)
     if kind == "xlsx":
         return _xlsx(data)
+    if kind == "pptx":
+        return _pptx(data)
+    if kind == "html":
+        return _html(data)
     if kind == "pdf":
         return _pdf(data)
     raise UnsupportedFile(kind)
@@ -152,6 +161,70 @@ def _docx(data: bytes) -> list[Segment]:
     return segs
 
 
+def _pptx(data: bytes) -> list[Segment]:
+    """Đọc text từ PPTX bằng zip+XML (không cần thêm dependency python-pptx)."""
+    try:
+        archive = zipfile.ZipFile(io.BytesIO(data))
+    except zipfile.BadZipFile as exc:
+        raise UnsupportedFile("Tệp PowerPoint hỏng hoặc không phải .pptx.") from exc
+    slides = []
+    for name in archive.namelist():
+        match = re.fullmatch(r"ppt/slides/slide(\d+)\.xml", name)
+        if match:
+            slides.append((int(match.group(1)), name))
+    ns = {"a": "http://schemas.openxmlformats.org/drawingml/2006/main"}
+    segs: list[Segment] = []
+    for slide_no, name in sorted(slides):
+        blob = archive.read(name)
+        # PPTX là tệp người dùng tải lên: chặn DTD/ENTITY trước khi parse để
+        # tránh XXE/billion-laughs; nội dung slide hợp lệ không cần DTD.
+        upper = blob.upper()
+        if b"<!DOCTYPE" in upper or b"<!ENTITY" in upper:
+            raise UnsupportedFile("Tệp PowerPoint chứa XML không an toàn.")
+        try:
+            root = ET.fromstring(blob)
+        except ET.ParseError:
+            continue
+        lines = [t.text.strip() for t in root.findall(".//a:t", ns) if t.text and t.text.strip()]
+        if lines:
+            segs.append(Segment(text="\n".join(lines), source_ref=f"Slide {slide_no}"))
+    archive.close()
+    if not segs:
+        raise UnsupportedFile("Không tìm thấy nội dung chữ trong tệp PowerPoint.")
+    return segs
+
+
+class _HTMLText(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self._skip = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in {"script", "style", "noscript"}:
+            self._skip += 1
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in {"script", "style", "noscript"} and self._skip:
+            self._skip -= 1
+
+    def handle_data(self, data: str) -> None:
+        if not self._skip and data.strip():
+            self.parts.append(data.strip())
+
+
+def _html(data: bytes) -> list[Segment]:
+    parser = _HTMLText()
+    parser.feed(decode_text(data))
+    parser.close()
+    text = "\n".join(parser.parts)
+    text = re.sub(r"[ \t]+", " ", text)
+    text = re.sub(r"\n{3,}", "\n\n", text).strip()
+    if not text:
+        raise UnsupportedFile("Không tìm thấy nội dung chữ trong tệp HTML.")
+    return [Segment(text=text, source_ref="HTML")]
+
+
 def _pdf(data: bytes) -> list[Segment]:
     from pypdf import PdfReader
 
@@ -159,7 +232,7 @@ def _pdf(data: bytes) -> list[Segment]:
     if reader.is_encrypted:
         try:
             reader.decrypt("")
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             raise UnsupportedFile("PDF có mật khẩu, không đọc được.") from e
     segs: list[Segment] = []
     scanned_pages: list[int] = []

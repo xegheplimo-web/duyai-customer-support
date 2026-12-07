@@ -40,7 +40,7 @@ Gỡ bỏ / quay lại như cũ: **`3-GO-CAI-DAT.cmd`**. Cập nhật: **`4-CAP-
 1-KIEM-TRA.cmd  2-CAI-DAT.cmd  3-GO-CAI-DAT.cmd  4-CAP-NHAT.cmd  SAO-LUU.cmd
 app/                 Mã nguồn dịch vụ (Python/FastAPI) + Dockerfile + kiểm thử
   duyai/ai/          Luồng xử lý tin nhắn, kiểm tra căn cứ (chống bịa), bộ nhớ, chế độ, tiếp quản
-  duyai/knowledge/   Đọc ảnh/PDF/Word/Excel/TXT, trích xuất sản phẩm, trùng lặp/mâu thuẫn, tìm kiếm lai
+  duyai/knowledge/   Đọc ảnh/PDF/Word/Excel/PowerPoint/HTML/TXT, trích xuất sản phẩm, trùng lặp/mâu thuẫn, tìm kiếm lai
   duyai/providers/   Lớp Model Provider (OpenAI-compatible, Anthropic, chế độ demo)
   duyai/chatwoot/    Gọi API Chatwoot, chuẩn hóa webhook
   duyai/billing/     Gói, hạn mức, chặn chi phí bất thường
