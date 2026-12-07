@@ -36,7 +36,8 @@ def handle(token: str, raw_body: bytes, headers: dict[str, str]) -> dict[str, An
         raise WebhookRejected(403, "webhook secret missing")
     timestamp = headers.get("x-chatwoot-timestamp")
     signature = headers.get("x-chatwoot-signature")
-    if not verify_hmac_signature(secret, raw_body, signature, timestamp):
+    if not verify_hmac_signature(secret, raw_body, signature, timestamp,
+                                 max_age_seconds=get_settings().webhook_max_age_seconds):
         log.warning("Từ chối webhook có chữ ký không hợp lệ cho tài khoản #%s", tenant["id"])
         raise WebhookRejected(401, "invalid webhook signature")
     try:

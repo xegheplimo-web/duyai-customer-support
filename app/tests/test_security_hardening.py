@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from types import SimpleNamespace
 
 from duyai import tenants
@@ -17,6 +18,11 @@ from .conftest import chatwoot_signature_headers, login, send_webhook, setup_acc
 def _conversation(cw, account_id: int, inbox: int) -> int:
     contact = cw.add_contact(account_id, "Khách kiểm thử")
     return cw.add_conversation(account_id, inbox, contact)
+
+
+def _assert_no_messages_stored(tenant: dict) -> None:
+    with tenant_conn(tenant["id"]) as c:
+        assert rows(c, "SELECT id FROM messages WHERE tenant_id = :t", t=tenant["id"]) == []
 
 
 def test_connect_stores_agent_bot_webhook_secret_encrypted(app_client, cw):
@@ -76,6 +82,54 @@ def test_valid_replay_with_same_delivery_id_returns_duplicate(app_client, cw):
     assert first.status_code == 200, first.text
     assert second.status_code == 200, second.text
     assert second.json()["duplicate"] is True
+
+
+def test_expired_chatwoot_timestamp_is_rejected_and_not_stored(app_client, cw):
+    _api, tenant, inbox = setup_account(app_client, cw, 309, "expired-ts@shop.vn")
+    conv = _conversation(cw, 309, inbox)
+    payload = cw.message_payload(309, conv, content="tin nhắn bị phát lại")
+    expired = str(int(time.time()) - 301)
+
+    r = send_webhook(app_client, tenant, payload, timestamp=expired)
+    assert r.status_code == 401
+    _assert_no_messages_stored(tenant)
+
+
+def test_future_chatwoot_timestamp_beyond_skew_is_rejected_and_not_stored(app_client, cw):
+    _api, tenant, inbox = setup_account(app_client, cw, 310, "future-ts@shop.vn")
+    conv = _conversation(cw, 310, inbox)
+    payload = cw.message_payload(310, conv, content="tin nhắn từ tương lai")
+    future = str(int(time.time()) + 3600)
+
+    r = send_webhook(app_client, tenant, payload, timestamp=future)
+    assert r.status_code == 401
+    _assert_no_messages_stored(tenant)
+
+
+def test_non_integer_chatwoot_timestamp_is_rejected_and_not_stored(app_client, cw):
+    _api, tenant, inbox = setup_account(app_client, cw, 311, "non-integer-ts@shop.vn")
+    conv = _conversation(cw, 311, inbox)
+    payload = cw.message_payload(311, conv, content="tin nhắn có timestamp sai dạng")
+
+    r = send_webhook(app_client, tenant, payload, timestamp="not-a-unix-timestamp")
+    assert r.status_code == 401
+    _assert_no_messages_stored(tenant)
+
+
+def test_configured_webhook_max_age_is_enforced(app_client, cw, monkeypatch):
+    _api, tenant, inbox = setup_account(app_client, cw, 312, "configured-max-age@shop.vn")
+    conv = _conversation(cw, 312, inbox)
+    payload = cw.message_payload(312, conv, content="tin nhắn quá tuổi cấu hình")
+    try:
+        with monkeypatch.context() as m:
+            m.setenv("DUYAI_WEBHOOK_MAX_AGE_SECONDS", "30")
+            reset_settings_cache()
+            expired_for_config = str(int(time.time()) - 31)
+            r = send_webhook(app_client, tenant, payload, timestamp=expired_for_config)
+            assert r.status_code == 401
+            _assert_no_messages_stored(tenant)
+    finally:
+        reset_settings_cache()
 
 
 def test_public_healthz_is_minimal(app_client):
@@ -138,7 +192,7 @@ def test_webhook_secrets_body_signature_and_url_token_are_not_logged(app_client,
     body = webhook_body(payload)
     secret = tenants.webhook_secret(tenant)
     assert secret
-    signed = chatwoot_signature_headers(secret, body, timestamp="1765080000")
+    signed = chatwoot_signature_headers(secret, body)
 
     def broken_handle(*_args, **_kwargs):
         raise RuntimeError("controlled test failure")
@@ -155,3 +209,23 @@ def test_webhook_secrets_body_signature_and_url_token_are_not_logged(app_client,
     assert secret not in caplog.text
     assert signed["X-Chatwoot-Signature"] not in caplog.text
     assert "raw-body-sentinel-308" not in caplog.text
+
+
+def test_serve_trusts_loopback_forwarded_headers_by_default(monkeypatch):
+    import uvicorn
+
+    from duyai import cli, db
+    captured = []
+
+    def fake_run(*args, **kwargs):
+        captured.append((args, kwargs))
+
+    monkeypatch.setattr(db, "assert_not_superuser", lambda: None)
+    monkeypatch.setattr(uvicorn, "run", fake_run)
+    monkeypatch.delenv("FORWARDED_ALLOW_IPS", raising=False)
+    assert cli.main(["serve"]) == 0
+    assert captured[-1][1]["forwarded_allow_ips"] == "127.0.0.1"
+
+    monkeypatch.setenv("FORWARDED_ALLOW_IPS", "172.18.0.1,127.0.0.1")
+    assert cli.main(["serve"]) == 0
+    assert captured[-1][1]["forwarded_allow_ips"] == "172.18.0.1,127.0.0.1"
