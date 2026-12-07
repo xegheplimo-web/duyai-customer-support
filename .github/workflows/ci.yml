@@ -125,13 +125,14 @@ jobs:
     name: build
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      DUYAI_MASTER_KEY: "MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA="
     steps:
       - uses: actions/checkout@v4
       - name: Build production image
         run: docker build -t duyai/customer-support:ci app
       - name: Container startup and healthcheck
         run: |
-          export DUYAI_MASTER_KEY="$(python -c 'import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())')"
           docker compose -p duyai-ci -f deploy/docker-compose.ci.yml up -d --wait --wait-timeout 120
           echo "--- healthz ---"
           curl -fsS http://127.0.0.1:3100/healthz
