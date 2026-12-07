@@ -38,7 +38,7 @@ Mọi báo cáo dưới đây là kết quả chạy thật trên máy hiện t�
   - `2 tài liệu sẵn sàng`
   - AI đang hoạt động / đã lưu cấu hình / đã thử
 - Ảnh chụp: `evidence/duyai-setup-ui.png` (đã kiểm tra bằng vision).
-- Chatwoot Dashboard App `Trợ lý AI` tồn tại qua API (`GET /api/v1/accounts/1/dashboard_apps` → id=1, title `Trợ lý AI`). **Chưa chụp được tab này trong Chatwoot UI** vì phiên browser admin bị Chatwoot chuyển tới `/installation/onboarding` (onboarding chưa hoàn tất); không sửa mã nguồn Chatwoot.
+- Chatwoot Dashboard App `Trợ lý AI` tồn tại qua API (`GET /api/v1/accounts/1/dashboard_apps` → id=1, title `Trợ lý AI`). **Chưa chụp được tab này trong Chatwoot UI**: phiên browser admin bị Chatwoot chuyển tới `/installation/onboarding`, sau khi xoá cờ onboarding trong Redis thì chuyển tới `/app/login` (cookie API không được UI chấp nhận). Không sửa mã nguồn Chatwoot; cần đăng nhập UI bằng tài khoản admin thật hoặc hoàn tất onboarding để nghiệm thu tab.
 
 ## G7 — Build, lint, typecheck, test
 
