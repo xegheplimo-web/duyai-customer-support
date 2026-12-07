@@ -5,7 +5,6 @@ Cần: mock_chatwoot_server (cổng 3000), DuyAI serve (3100) và worker đang c
 """
 from __future__ import annotations
 
-import json
 import os
 import subprocess
 import sys
