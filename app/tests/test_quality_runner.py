@@ -79,6 +79,15 @@ def test_language_assertion_accepts_english_reply() -> None:
     assert result["language"] == "en"
 
 
+def test_language_assertion_accepts_english_with_vnd_symbol() -> None:
+    text = "The Intex 1m5 x 2m air mattress costs 450,000đ."
+    data = _data(reply=text, actions=[{"type": "reply", "content": text}])
+    case = {"id": 61, "message": "price?", "expect_any": ["450,000"], "expect_language": "en", "outcome": ["sent"]}
+    result = runner.evaluate(case, data)
+    assert result["ok"] is True
+    assert result["language"] == "en"
+
+
 def test_forbidden_action_type_fails_even_when_text_is_correct() -> None:
     data = _data(
         reply="450.000",
