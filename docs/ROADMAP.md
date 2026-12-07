@@ -8,7 +8,7 @@ GitHub Issues là nguồn theo dõi tiến độ chính thức. File này là b�
 |---|---|---|---|
 | P0-01 | Production Deployment: HTTPS, domain, SMTP, vận hành | BLOCKED | `evidence/P0-01-production-blocked.md` |
 | P0-02 | Security & Disaster Recovery: secret, backup, restore | PASS nội bộ | `evidence/P0-02-security-dr.md` |
-| P0-03 | Automated Quality Gate: test, lint, clean build, E2E, quality | PASS nội bộ; AI Quality CI NOT RUN | 82 test; live 43/43 trên KB test, 42/43 trên KB production (thiếu 99×190), 0 critical; `e2e-mock` PASS `47769150543` |
+| P0-03 | Automated Quality Gate: test, lint, clean build, E2E, quality | PASS nội bộ; AI Quality CI NOT RUN | 82 test; live 43/43 trên KB test, 42/43 trên KB production (thiếu 99×190), 0 critical; `e2e-mock` PASS `47772200001` |
 
 ## AI — Chất lượng AI trong phạm vi P0-03
 

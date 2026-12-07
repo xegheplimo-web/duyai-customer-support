@@ -59,7 +59,7 @@ evidence/            Kết quả kiểm thử, ảnh chụp giao diện
 - ✅ **53 tình huống chất lượng AI**: 43/43 case thường đạt trên KB test đầy đủ; lần chạy code hiện tại trên KB production 42/43 (thiếu 99×190), 0 critical fail, `passed=true` — `evidence/p2-live-final3.json` / `p2-live-final4.json`.
 - ✅ Backup/restore thật: Chatwoot 2 accounts / 6 conversations / 40 messages; DuyAI 2 tenants / 8 products / 9 ai_replies; Redis RDB; Rails login 200.
 - ✅ Chạy thật dịch vụ + worker, đi hết quy trình bằng trình duyệt Chromium, 17 ảnh chụp, **không có lỗi JavaScript**.
-- ✅ **E2E Playwright tự động trong GitHub Actions** (`e2e-mock`, run `47769150543`) trên desktop + mobile 390×844.
+- ✅ **E2E Playwright tự động trong GitHub Actions** (`e2e-mock`, run `47772200001`) trên desktop + mobile 390×844.
 - ⚠️ **P0-01 production chưa hoàn tất**: Cloudflare token không hợp lệ, subdomain chưa có A record, `duyai.app` đang là site khác, chưa có SMTP. Không được coi bản nội bộ là production.
 - ⚠️ **AI Quality với model thật trong CI vẫn NOT RUN**: job cần secret/phiên DuyAI; local đã chạy thật 53 case.
 - ⚠️ Repo mới được làm sạch lịch sử Git trước khi push; bundle lịch sử cũ có secret không được đưa lên GitHub. Xem `docs/SECURITY.md`.
