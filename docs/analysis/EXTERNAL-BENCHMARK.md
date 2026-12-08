@@ -184,8 +184,9 @@ Không chạy lệnh này trên production khi chưa tạo tenant test và kho k
   Chi tiết: `evidence/external-answer-quality-20261208.md`; report ngoài repo ở
   `F:/duyai-ai-testdata/external/answer-quality-149.json`.
 - Tập acceptance 64 câu đã được chạy và xem kết quả; nó không còn là blind holdout.
-  Muốn dùng làm nghiệm thu cuối phải tạo blind acceptance mới từ tài liệu chưa dùng
-  để tối ưu, đồng thời kiểm tra near-duplicate/template/question leakage.
+  Đã tạo **blind acceptance mới** từ 30 câu / 32 tài liệu bench300 ngoài 10 tài liệu
+  dev/acceptance; kết quả vẫn âm tính (xem mục 10). Không dùng acceptance cũ làm
+  nghiệm thu cuối.
 - Gate `doc_hit_rate >= 0,70` chỉ là **retrieval regression floor** cho harness;
   không phải quality gate production. Chưa có answer correctness, groundedness,
   citation precision hay abstention metrics.
@@ -227,3 +228,15 @@ Phần parser runtime đã được tách sang nhánh `feature/pptx-html-extract
 
 PR benchmark #16 giữ trạng thái draft; test upload E2E không thay đổi kết luận retrieval
 và không biến acceptance thành quality gate.
+
+## 10. Blind acceptance độc lập (08/12/2026)
+
+- Sinh từ 30 câu / 32 tài liệu bench300 **không** thuộc 10 tài liệu dev/acceptance;
+  script `scripts/quality/build_blind_cases.py`; case SHA-256 `f3cf1a706e15`.
+- Chạy trên tenant test 930, KB tạm, không đưa câu hỏi/đáp án vào repo; PII đã che.
+- Kết quả retrieval: doc hit **15/30 = 50,00 %**, page hit **3/30 = 10,00 %**.
+- Kết quả answer quality với OpenRouter `google/gemini-2.5-flash-lite`: **2/30 = 6,67 %**,
+  0 provider error.
+- Đây là kết quả âm tính độc lập; xác nhận phải sửa retrieval/context trước khi bàn
+  đến acceptance. Chi tiết: `evidence/external-blind-acceptance-20261208.md`.
+
