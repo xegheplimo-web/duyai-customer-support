@@ -70,6 +70,16 @@ def find_pii(text: str) -> list[dict[str, str]]:
     return findings
 
 
+def redact_pii(text: str) -> str:
+    """Che PII/secret trước khi gửi ngữ cảnh ra provider bên ngoài."""
+    redacted = text
+    for kind, pattern in PII_PATTERNS:
+        redacted = pattern.sub(f"[REDACTED:{kind}]", redacted)
+    for pattern in SECRET_PATTERNS:
+        redacted = pattern.sub("[REDACTED:secret]", redacted)
+    return redacted
+
+
 def _norm_question(value: str) -> str:
     value = unicodedata.normalize("NFKC", value).lower()
     value = re.sub(r"[^\w\s]", " ", value, flags=re.UNICODE)

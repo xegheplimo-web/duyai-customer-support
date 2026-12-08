@@ -163,7 +163,8 @@ Không chạy lệnh này trên production khi chưa tạo tenant test và kho k
 
 ## 7. Giới hạn và việc chưa làm
 
-- Chưa chạy **answer quality** thật trên 149 câu; benchmark trên chỉ là retrieval.
+- Đã chạy **answer quality thật** trên 149 câu với provider và retrieval thật (xem kết quả
+  real-provider bên dưới); đây là kết quả âm tính, chưa dùng làm acceptance gate.
   Muốn đánh giá câu trả lời phải dùng provider thật, tenant test, và tiêu chí
   groundedness/guard; không dùng mock AI để tuyên bố nghiệm thu.
 - Tesseract trên máy chỉ có `eng` + `osd`, thiếu `vie.traineddata`; OCR hiện mất dấu.
@@ -176,8 +177,12 @@ Không chạy lệnh này trên production khi chưa tạo tenant test và kho k
 - Đã audit PII/provenance/checksum và gold-answer leakage ở mức manifest + text nguồn
   (`evidence/external-audit.md`); PII đang **REVIEW** vì regex phát hiện nhiều email/điện thoại/
   mã số thuế/tài khoản. Chưa có Data Provenance Registry đầy đủ cho từng đoạn trích.
-- Chưa chạy **real-provider 149 câu**: audit PII chưa được duyệt và chưa có tenant/provider
-  test được phép nhận dữ liệu. Không gửi tài liệu chưa duyệt PII tới provider ngoài.
+- Đã chạy **real-provider 149 câu** với OpenRouter `google/gemini-2.5-flash-lite` trên
+  tenant test và KB gitignored, PII đã che trước khi gửi. Kết quả: **11/149 câu đạt
+  (7,38 %)**, doc hit 123/149 (82,55 %), page hit 18/149 (12,08 %), 0 provider error.
+  Đây là **kết quả âm tính**: context retrieval thường không chứa evidence cần trả lời.
+  Chi tiết: `evidence/external-answer-quality-20261208.md`; report ngoài repo ở
+  `F:/duyai-ai-testdata/external/answer-quality-149.json`.
 - Tập acceptance 64 câu đã được chạy và xem kết quả; nó không còn là blind holdout.
   Muốn dùng làm nghiệm thu cuối phải tạo blind acceptance mới từ tài liệu chưa dùng
   để tối ưu, đồng thời kiểm tra near-duplicate/template/question leakage.

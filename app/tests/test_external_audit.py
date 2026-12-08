@@ -27,6 +27,17 @@ def test_find_pii_classifies_and_masks_values() -> None:
     assert all(f["value"] for f in findings)
 
 
+def test_redact_pii_removes_raw_values_before_sending_to_provider() -> None:
+    text = "Email: khach@example.com; SĐT: 0986 839 539; MST: 0109876543"
+
+    redacted = audit.redact_pii(text)
+
+    assert "khach@example.com" not in redacted
+    assert "0986 839 539" not in redacted
+    assert "0109876543" not in redacted
+    assert "[REDACTED:" in redacted
+
+
 def test_find_gold_leakage_detects_doc_and_question_overlap() -> None:
     dev = [
         {"id": "d1", "question": "Hạn mức là bao nhiêu?", "evidence": [{"doc_id": "L01", "page": 1}]},
