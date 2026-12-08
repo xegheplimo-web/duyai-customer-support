@@ -1,0 +1,273 @@
+{
+  "audited_at": "2026-12-07T12:50:10.022247+00:00",
+  "root": "F:\\duyai-ai-testdata\\external",
+  "status": "review",
+  "license": {
+    "ok": true,
+    "errors": []
+  },
+  "pii": {
+    "status": "review",
+    "total": 10859,
+    "counts": {
+      "email": 4225,
+      "phone": 4161,
+      "tax": 2447,
+      "bank": 6,
+      "cccd": 20
+    },
+    "samples": [
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "sa***@example.com"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "sa***@example.com"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "an***@novaviet.vn"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "an***@novaviet.vn"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "ma***@novaviet.vn"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "ma***@novaviet.vn"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "phone",
+        "label": "số điện thoại",
+        "value": "0109***6543"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "phone",
+        "label": "số điện thoại",
+        "value": "0109***6543"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "tax",
+        "label": "mã số thuế",
+        "value": "0109***6543"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "tax",
+        "label": "mã số thuế",
+        "value": "0109***6543"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "tu***@novaviet.vn"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "dm***@novaviet.vn"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "ho***@novaviet.vn"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "phone",
+        "label": "số điện thoại",
+        "value": "0247***6868"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "phone",
+        "label": "số điện thoại",
+        "value": "0247***6868"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "ha***@novaviet.vn"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "ha***@novaviet.vn"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "tu***@novaviet.vn"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "lo***@novaviet.vn"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "oa***@novaviet.vn"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "hu***@novaviet.vn"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "ki***@novaviet.vn"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "se***@novaviet.vn"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "hc***@novaviet.vn"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "hc***@novaviet.vn"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "phone",
+        "label": "số điện thoại",
+        "value": "0007***0000"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "phone",
+        "label": "số điện thoại",
+        "value": "0004***0000"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "phone",
+        "label": "số điện thoại",
+        "value": "0000***5960"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "phone",
+        "label": "số điện thoại",
+        "value": "0005***0000"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "it***@novaviet.vn"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "hu***@novaviet.vn"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "th***@novaviet.vn"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "ho***@novaviet.vn"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "ho***@novaviet.vn"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "tu***@novaviet.vn"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "dm***@novaviet.vn"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "se***@novaviet.vn"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "se***@novaviet.vn"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "se***@novaviet.vn"
+      },
+      {
+        "source": "bench300:questions",
+        "type": "email",
+        "label": "email",
+        "value": "no***@novaviet.vn"
+      }
+    ],
+    "secret_sources": []
+  },
+  "gold_leakage": {
+    "doc_overlap": [],
+    "question_exact": [],
+    "near_duplicates": []
+  },
+  "repo_hygiene": {
+    "ok": true,
+    "tracked": [],
+    "errors": []
+  }
+}

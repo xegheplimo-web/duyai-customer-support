@@ -141,6 +141,12 @@ def test_turn_messages_support_multi_turn_cases() -> None:
     assert runner.case_turns(case)[1]["id"] == 8
 
 
+def test_account_map_routes_by_tenant_and_explicit_account_wins() -> None:
+    assert runner.resolve_account({"tenant": "bench300-dev"}, {"bench300-dev": 101}, 1) == 101
+    assert runner.resolve_account({"tenant": "missing"}, {"bench300-dev": 101}, 7) == 7
+    assert runner.resolve_account({"tenant": "bench300-dev", "account": 202}, {"bench300-dev": 101}, 7) == 202
+
+
 def test_history_from_prior_turns_is_sent_as_alternating_roles() -> None:
     history = runner.history_from_turns(
         [

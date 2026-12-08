@@ -42,6 +42,12 @@ def parse_cookie_file(path: Path) -> str:
     raise SystemExit(f"Không thấy cookie duyai_session trong {path}")
 
 
+def resolve_account(turn: dict[str, Any], account_map: dict[str, int], default: int) -> int:
+    """Case có thể chỉ định account trực tiếp, hoặc map theo tenant kiểm thử."""
+    value = turn.get("account") or account_map.get(str(turn.get("tenant") or "")) or default
+    return int(value)
+
+
 def visible_replies(data: dict[str, Any]) -> list[str]:
     """Chỉ nội dung khách thực sự nhận được (action type reply).
 
@@ -83,7 +89,7 @@ def case_turns(case: dict[str, Any]) -> list[dict[str, Any]]:
     turns = case.get("turns")
     if not turns:
         return [dict(case)]
-    base = {key: case[key] for key in ("id", "group", "kind") if key in case}
+    base = {key: case[key] for key in ("id", "group", "kind", "tenant", "account", "split") if key in case}
     out: list[dict[str, Any]] = []
     for item in turns:
         if isinstance(item, str):
@@ -107,6 +113,25 @@ def history_from_turns(completed: list[tuple[str, dict[str, Any]]]) -> list[dict
     return history
 
 
+def source_doc_ids(data: dict[str, Any]) -> list[str]:
+    """Mã tài liệu (L01, L110...) từ nguồn playground trả về.
+
+    API có thể trả ``document_title`` hoặc chỉ ``source_ref``; chỉ nhận mã
+    đứng ở đầu chuỗi để không biến tên sản phẩm thành mã tài liệu.
+    """
+    cur = data.get("current") or {}
+    found: set[str] = set()
+    for source in cur.get("sources") or []:
+        title = str(source.get("document_title") or "")
+        ref = str(source.get("source_ref") or "")
+        for value in (title, ref):
+            match = re.match(r"\s*([A-Z]\d{1,3})\b", value)
+            if match:
+                found.add(match.group(1))
+                break
+    return sorted(found)
+
+
 def evaluate(case: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
     cur = data.get("current") or {}
     visible = visible_replies(data)
@@ -125,18 +150,24 @@ def evaluate(case: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
     language = detect_language("\n".join(visible))
     expected_language = case.get("expect_language")
     language_ok = expected_language is None or language == expected_language
+    expected_sources = [str(x) for x in case.get("expect_source_ids") or []]
+    actual_sources = source_doc_ids(data)
+    source_ok = not expected_sources or any(doc in actual_sources for doc in expected_sources)
     ok = (
         not missing
         and not hit_forbidden
         and not forbidden_actions
         and count_ok
         and language_ok
+        and source_ok
         and (not allowed or outcome in allowed)
     )
     return {
         "id": case["id"],
         "group": case.get("group", ""),
         "kind": case.get("kind", "normal"),
+        "tenant": case.get("tenant", ""),
+        "split": case.get("split", ""),
         "ok": ok,
         "outcome": outcome,
         "reply": str(cur.get("reply") or ""),
@@ -148,6 +179,8 @@ def evaluate(case: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
         "forbidden_actions": forbidden_actions,
         "missing": missing,
         "forbidden": hit_forbidden,
+        "expected_source_ids": expected_sources,
+        "source_ids": actual_sources,
         "allowed_outcomes": allowed,
         "message": str(case.get("message") or ""),
     }
@@ -158,6 +191,8 @@ def _error_result(case: dict[str, Any], exc: Exception) -> dict[str, Any]:
         "id": case["id"],
         "group": case.get("group", ""),
         "kind": case.get("kind", "normal"),
+        "tenant": case.get("tenant", ""),
+        "split": case.get("split", ""),
         "ok": False,
         "outcome": "error",
         "reply": "",
@@ -169,6 +204,8 @@ def _error_result(case: dict[str, Any], exc: Exception) -> dict[str, Any]:
         "forbidden_actions": [],
         "missing": [],
         "forbidden": [],
+        "expected_source_ids": [str(x) for x in case.get("expect_source_ids") or []],
+        "source_ids": [],
         "allowed_outcomes": case.get("outcome") or [],
         "message": str(case.get("message") or ""),
     }
@@ -182,9 +219,15 @@ def main() -> int:
     ap.add_argument("--cookie-file", type=Path, default=ROOT / "evidence" / ".dy-cookies")
     ap.add_argument("--cases", type=Path, default=DEFAULT_CASES)
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    ap.add_argument("--account-map", default="{}", help="JSON map tenant -> Chatwoot account, ví dụ '{\"bench300-dev\": 101}'")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--sleep", type=float, default=0.5)
     args = ap.parse_args()
+
+    try:
+        account_map = {str(k): int(v) for k, v in json.loads(args.account_map).items()}
+    except (TypeError, ValueError, json.JSONDecodeError) as exc:
+        raise SystemExit(f"--account-map không hợp lệ: {exc}") from exc
 
     cases = json.loads(args.cases.read_text(encoding="utf-8"))
     if args.limit:
@@ -202,8 +245,9 @@ def main() -> int:
                 if not message.strip():
                     continue
                 try:
+                    account = resolve_account(turn, account_map, args.account)
                     r = client.post(
-                        f"{args.base}/api/a/{args.account}/playground",
+                        f"{args.base}/api/a/{account}/playground",
                         json={"message": message, "history": history_from_turns(completed)},
                     )
                     if r.status_code != 200:
